@@ -6,7 +6,7 @@ on:
       asset:
         description: 'Source tar asset name on the source-upload release'
         required: false
-        default: 'undercover-src.tar.gz'
+        default: 'undercover-src-103.tar.gz'
 
 permissions:
   contents: write
