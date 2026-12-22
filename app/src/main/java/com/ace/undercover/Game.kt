@@ -1,0 +1,417 @@
+package com.ace.undercover
+
+import android.content.Context
+import android.media.ToneGenerator
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
+
+enum class Phase { SETUP, REVEAL, ORDER, VOTE, VOTE_RESULT, ROUND_END, MATCH_END }
+
+data class Player(
+    val name: String,
+    val word: String,
+    val isUndercover: Boolean,
+    val alive: Boolean = true,
+    val score: Int = 0
+)
+
+data class RoundRecord(
+    val number: Int,
+    val winner: String,
+    val civilianWord: String,
+    val undercoverWord: String,
+    val votedOut: List<String>,
+    val undercovers: List<String>
+)
+
+data class VoteReveal(
+    val tie: Boolean,
+    val eliminatedName: String?,
+    val wasUndercover: Boolean
+)
+
+class UndercoverGame(context: Context) {
+    private val prefs = context.getSharedPreferences("undercover", Context.MODE_PRIVATE)
+    private val sfx = SoundFx()
+
+    var phase by mutableStateOf(Phase.SETUP)
+        private set
+    var names by mutableStateOf(listOf<String>())
+        private set
+    var undercoverCount by mutableStateOf(1)
+        private set
+    var undercoverManual by mutableStateOf(false)
+        private set
+    var pack by mutableStateOf(Pack.FOOD)
+        private set
+    var timerSeconds by mutableStateOf(60)
+        private set
+    var undercoverKnowsWord by mutableStateOf(true)
+        private set
+    var soundOn by mutableStateOf(true)
+        private set
+    var hapticsOn by mutableStateOf(true)
+        private set
+
+    var players by mutableStateOf(listOf<Player>())
+        private set
+    var matchRound by mutableStateOf(1)
+        private set
+    var turnNo by mutableStateOf(1)
+        private set
+    var civilianWord by mutableStateOf("")
+        private set
+    var undercoverWord by mutableStateOf("")
+        private set
+    var revealIndex by mutableStateOf(0)
+        private set
+    var cardFlipped by mutableStateOf(false)
+        private set
+    var speakingOrder by mutableStateOf(listOf<Int>())
+        private set
+    var timerLeft by mutableStateOf(60)
+        private set
+    var timerRunning by mutableStateOf(false)
+        private set
+    var votes by mutableStateOf<Map<Int, Int>>(emptyMap())
+        private set
+    var voterPos by mutableStateOf(0)
+        private set
+    var voteReveal by mutableStateOf<VoteReveal?>(null)
+        private set
+    var roundWinner by mutableStateOf("")
+        private set
+    var lastPoints by mutableStateOf(0)
+        private set
+    var roundVotedOut by mutableStateOf(listOf<String>())
+        private set
+    var history by mutableStateOf(listOf<RoundRecord>())
+        private set
+    var lastVotesSummary by mutableStateOf("")
+        private set
+
+    init {
+        soundOn = prefs.getBoolean("sound", true)
+        hapticsOn = prefs.getBoolean("haptics", true)
+        undercoverKnowsWord = prefs.getBoolean("knows_word", true)
+        timerSeconds = prefs.getInt("timer", 60)
+        timerLeft = timerSeconds
+    }
+
+    fun release() {
+        sfx.release()
+    }
+
+    fun autoUndercoverFor(n: Int): Int = when {
+        n >= 10 -> 3
+        n >= 7 -> 2
+        else -> 1
+    }
+
+    fun maxUndercovers(n: Int): Int = maxOf(1, (n - 1) / 2).coerceAtMost(4)
+
+    fun soundFlip() {
+        if (soundOn) sfx.play(ToneGenerator.TONE_PROP_BEEP)
+    }
+
+    fun soundTap() {
+        if (soundOn) sfx.play(ToneGenerator.TONE_PROP_PROMPT)
+    }
+
+    fun soundWin() {
+        if (soundOn) sfx.play(ToneGenerator.TONE_PROP_ACK)
+    }
+
+    fun soundFail() {
+        if (soundOn) sfx.play(ToneGenerator.TONE_PROP_NACK)
+    }
+
+    private fun clampAuto() {
+        val n = maxOf(4, names.size)
+        val max = maxUndercovers(n)
+        if (!undercoverManual) {
+            undercoverCount = autoUndercoverFor(n).coerceIn(1, max)
+        } else {
+            undercoverCount = undercoverCount.coerceIn(1, max)
+        }
+        timerLeft = timerSeconds
+    }
+
+    fun addName(raw: String) {
+        val nm = raw.trim().replace("\n", " ").take(18)
+        if (nm.isEmpty() || names.size >= 12) return
+        names = names + nm
+        clampAuto()
+        soundTap()
+    }
+
+    fun removeName(index: Int) {
+        if (index in names.indices) {
+            names = names.filterIndexed { i, _ -> i != index }
+            clampAuto()
+        }
+    }
+
+    fun setPack(p: Pack) {
+        pack = p
+        soundTap()
+    }
+
+    fun setTimer(sec: Int) {
+        timerSeconds = sec
+        timerLeft = sec
+        timerRunning = false
+        prefs.edit().putInt("timer", sec).apply()
+        soundTap()
+    }
+
+    fun changeUndercover(delta: Int) {
+        undercoverManual = true
+        val max = maxUndercovers(maxOf(4, names.size))
+        undercoverCount = (undercoverCount + delta).coerceIn(1, max)
+        soundTap()
+    }
+
+    fun autoUndercovers() {
+        undercoverManual = false
+        clampAuto()
+        soundTap()
+    }
+
+    fun setKnowsWord(on: Boolean) {
+        undercoverKnowsWord = on
+        prefs.edit().putBoolean("knows_word", on).apply()
+    }
+
+    fun setSound(on: Boolean) {
+        soundOn = on
+        prefs.edit().putBoolean("sound", on).apply()
+    }
+
+    fun setHaptics(on: Boolean) {
+        hapticsOn = on
+        prefs.edit().putBoolean("haptics", on).apply()
+    }
+
+    fun startMatch() {
+        if (names.size !in 4..12) return
+        players = names.map { Player(it, "", false, true, 0) }
+        matchRound = 1
+        turnNo = 1
+        roundVotedOut = emptyList()
+        startRoles()
+        soundTap()
+    }
+
+    private fun startRoles() {
+        val pair = pack.pairs().random()
+        civilianWord = pair.first
+        undercoverWord = pair.second
+        val maxUc = maxUndercovers(players.size)
+        val ucCount = undercoverCount.coerceIn(1, maxUc).coerceAtMost(maxOf(1, players.size - 2))
+        val ucSet = players.indices.shuffled().take(ucCount).toSet()
+        players = players.mapIndexed { i, p ->
+            val uc = i in ucSet
+            p.copy(
+                word = if (uc) (if (undercoverKnowsWord) undercoverWord else "") else civilianWord,
+                isUndercover = uc,
+                alive = true
+            )
+        }
+        revealIndex = 0
+        cardFlipped = false
+        votes = emptyMap()
+        voterPos = 0
+        voteReveal = null
+        roundWinner = ""
+        roundVotedOut = emptyList()
+        speakingOrder = players.indices.toList()
+        timerLeft = timerSeconds
+        timerRunning = false
+        phase = Phase.REVEAL
+    }
+
+    fun flipCard() {
+        if (phase == Phase.REVEAL) {
+            cardFlipped = true
+            soundFlip()
+        }
+    }
+
+    fun revealNext() {
+        if (phase != Phase.REVEAL) return
+        if (revealIndex < players.size - 1) {
+            revealIndex += 1
+            cardFlipped = false
+        } else {
+            startTurn()
+        }
+        soundTap()
+    }
+
+    private fun startTurn() {
+        speakingOrder = players.indices.filter { players[it].alive }.shuffled()
+        timerLeft = timerSeconds
+        timerRunning = false
+        cardFlipped = false
+        phase = Phase.ORDER
+    }
+
+    fun toggleTimer() {
+        if (timerSeconds <= 0) return
+        if (timerLeft <= 0) timerLeft = timerSeconds
+        timerRunning = !timerRunning
+        soundTap()
+    }
+
+    fun resetTimer() {
+        timerLeft = timerSeconds
+        timerRunning = false
+    }
+
+    fun tickTimer() {
+        if (!timerRunning) return
+        if (timerLeft > 1) {
+            timerLeft -= 1
+        } else {
+            timerLeft = 0
+            timerRunning = false
+            soundFail()
+        }
+    }
+
+    fun startVoting() {
+        if (phase != Phase.ORDER) return
+        timerRunning = false
+        votes = emptyMap()
+        voterPos = 0
+        phase = Phase.VOTE
+        soundTap()
+    }
+
+    fun currentVoter(): Int? {
+        val voters = speakingOrder.filter { players.getOrNull(it)?.alive == true }
+        return voters.getOrNull(voterPos)
+    }
+
+    fun castVote(target: Int) {
+        if (phase != Phase.VOTE) return
+        val voters = speakingOrder.filter { players.getOrNull(it)?.alive == true }
+        if (voterPos >= voters.size) return
+        val voter = voters[voterPos]
+        if (target == voter) return
+        if (target !in players.indices || !players[target].alive) return
+        votes = votes + (voter to target)
+        soundTap()
+        if (voterPos < voters.size - 1) {
+            voterPos += 1
+        } else {
+            tallyVotes(voters)
+        }
+    }
+
+    private fun tallyVotes(voters: List<Int>) {
+        val counts = LinkedHashMap<Int, Int>()
+        for (i in voters) counts[i] = 0
+        for ((_, t) in votes) counts[t] = (counts[t] ?: 0) + 1
+        val max = counts.values.maxOrNull() ?: 0
+        val leaders = counts.filter { it.value == max }.keys.toList()
+        lastVotesSummary = counts.filter { it.value > 0 }
+            .entries.sortedByDescending { it.value }
+            .joinToString("  ") { "${players[it.key].name}: ${it.value}" }
+        if (leaders.size != 1) {
+            voteReveal = VoteReveal(tie = true, eliminatedName = null, wasUndercover = false)
+            phase = Phase.VOTE_RESULT
+        } else {
+            val out = leaders.first()
+            val p = players[out]
+            roundVotedOut = roundVotedOut + p.name
+            players = players.mapIndexed { i, pl -> if (i == out) pl.copy(alive = false) else pl }
+            voteReveal = VoteReveal(tie = false, eliminatedName = p.name, wasUndercover = p.isUndercover)
+            phase = Phase.VOTE_RESULT
+        }
+    }
+
+    fun continueAfterVote() {
+        if (phase != Phase.VOTE_RESULT) return
+        val vr = voteReveal
+        if (vr == null || vr.tie) {
+            nextTurn()
+            return
+        }
+        val alive = players.indices.filter { players[it].alive }
+        val uc = alive.count { players[it].isUndercover }
+        val civ = alive.size - uc
+        if (uc == 0) {
+            finishRound("CIVILIANS")
+        } else if (uc >= civ || alive.size <= 2) {
+            finishRound("UNDERCOVERS")
+        } else {
+            nextTurn()
+        }
+    }
+
+    private fun nextTurn() {
+        turnNo += 1
+        startTurn()
+    }
+
+    private fun finishRound(winner: String) {
+        roundWinner = winner
+        if (winner == "CIVILIANS") {
+            lastPoints = 2
+            players = players.map { p -> if (!p.isUndercover) p.copy(score = p.score + 2) else p }
+            soundWin()
+        } else {
+            lastPoints = 3
+            players = players.map { p -> if (p.isUndercover) p.copy(score = p.score + 3) else p }
+            soundFail()
+        }
+        history = history + RoundRecord(
+            number = matchRound,
+            winner = winner,
+            civilianWord = civilianWord,
+            undercoverWord = undercoverWord,
+            votedOut = roundVotedOut,
+            undercovers = players.filter { it.isUndercover }.map { it.name }
+        )
+        phase = Phase.ROUND_END
+    }
+
+    fun nextRound() {
+        if (phase != Phase.ROUND_END) return
+        matchRound += 1
+        turnNo = 1
+        startRoles()
+        soundTap()
+    }
+
+    fun endMatch() {
+        if (phase == Phase.ROUND_END) {
+            phase = Phase.MATCH_END
+            soundTap()
+        }
+    }
+
+    fun playAgainSamePlayers() {
+        if (players.isEmpty()) return
+        players = players.map { Player(it.name, "", false, true, 0) }
+        matchRound = 1
+        turnNo = 1
+        roundVotedOut = emptyList()
+        startRoles()
+        soundTap()
+    }
+
+    fun newLobby() {
+        phase = Phase.SETUP
+        players = emptyList()
+        speakingOrder = emptyList()
+        votes = emptyMap()
+        voteReveal = null
+        timerRunning = false
+        cardFlipped = false
+        soundTap()
+    }
+}
