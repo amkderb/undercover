@@ -204,11 +204,15 @@ check "lobby word pack" "WORD PACK" "$OUT/01-lobby.xml"
 check "lobby pack summary" "PACK: FOOD" "$OUT/01-lobby.xml"
 check "lobby timer summary" "TIMER: 60S" "$OUT/01-lobby.xml"
 check "lobby settings toggle word" "Undercover sees the word" "$OUT/01-lobby.xml"
-check "lobby start button" "START GAME" "$OUT/01-lobby.xml"
-check "lobby how to play" "HOW TO PLAY" "$OUT/01-lobby.xml"
-check "lobby history" "HISTORY (0)" "$OUT/01-lobby.xml"
-check "lobby ask pally" "ASK PALLY" "$OUT/01-lobby.xml"
-check "lobby version" "UNDERCOVER v1.0" "$OUT/01-lobby.xml"
+scroll_down
+scroll_down
+dump_ui 01b-lobby-bottom
+check "lobby start button" "START GAME" "$OUT/01b-lobby-bottom.xml"
+check "lobby how to play" "HOW TO PLAY" "$OUT/01b-lobby-bottom.xml"
+check "lobby history" "HISTORY (0)" "$OUT/01b-lobby-bottom.xml"
+check "lobby ask pally" "ASK PALLY" "$OUT/01b-lobby-bottom.xml"
+check "lobby version" "UNDERCOVER v1.0" "$OUT/01b-lobby-bottom.xml"
+scroll_top
 
 # ---------- 2. add 4 players ----------
 add_player() {
@@ -217,10 +221,8 @@ add_player() {
   sleep 1
   adb shell input text "$nm" || true
   sleep 1
-  kb_off
-  sleep 1
-  tap_scroll "ADD PLAYER" 3 || true
-  sleep 1
+  tap_text "ADD PLAYER" exact || true
+  sleep 2
 }
 
 scroll_top

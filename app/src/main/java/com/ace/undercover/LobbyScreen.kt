@@ -32,10 +32,13 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
+import androidx.compose.ui.ExperimentalComposeUiApi
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalFocusManager
+import androidx.compose.ui.platform.LocalSoftwareKeyboardController
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontFamily
@@ -45,10 +48,12 @@ import androidx.compose.ui.text.input.KeyboardCapitalization
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 
-@OptIn(ExperimentalLayoutApi::class)
+@OptIn(ExperimentalLayoutApi::class, ExperimentalComposeUiApi::class)
 @Composable
 fun LobbyScreen(game: UndercoverGame) {
     val ctx = LocalContext.current
+    val focus = LocalFocusManager.current
+    val keyboard = LocalSoftwareKeyboardController.current
     var nameInput by remember { mutableStateOf("") }
     var showHow by remember { mutableStateOf(false) }
     var showHistory by remember { mutableStateOf(false) }
@@ -109,6 +114,8 @@ fun LobbyScreen(game: UndercoverGame) {
                         keyboardActions = KeyboardActions(onDone = {
                             game.addName(nameInput)
                             nameInput = ""
+                            keyboard?.hide()
+                            focus.clearFocus()
                         }),
                         colors = fieldColors()
                     )
@@ -118,6 +125,8 @@ fun LobbyScreen(game: UndercoverGame) {
                         onClick = {
                             game.addName(nameInput)
                             nameInput = ""
+                            keyboard?.hide()
+                            focus.clearFocus()
                         },
                         modifier = Modifier.width(116.dp),
                         fontSize = 11.sp
