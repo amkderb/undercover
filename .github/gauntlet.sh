@@ -432,14 +432,24 @@ check "play again round 1" "REVEAL 1 OF 4" "$OUT/09b-play-again.xml"
 check "play again match round 1" "MATCH ROUND 1" "$OUT/09b-play-again.xml"
 tap_text "QUIT" exact || true
 sleep 2
+dump_ui 09c-quit-dialog
+check "quit confirm dialog" "QUIT MATCH?" "$OUT/09c-quit-dialog.xml"
+tap_text "QUIT MATCH" exact || true
+sleep 2
 
 # ---------- 6. lobby again: history + how to play ----------
 scroll_top
 dump_ui 10-lobby-return
 check "lobby names kept" "4 / 12 players" "$OUT/10-lobby-return.xml"
-check "history count 2" "HISTORY (2)" "$OUT/10-lobby-return.xml"
+: > "$OUT/10b-lobby-all.xml"
+for _i in 1 2 3 4 5 6 7 8; do
+  scroll_down
+  dump_ui "lobby2-s$_i"
+  cat "$OUT/lobby2-s$_i.xml" >> "$OUT/10b-lobby-all.xml" 2>/dev/null || true
+done
+check "history count 2" "HISTORY (2)" "$OUT/10b-lobby-all.xml"
 
-tap_scroll "HISTORY (2)" 5 || true
+tap_scroll "HISTORY (2)" 6 || true
 sleep 2
 shot 10-history 1
 dump_ui 10-history
