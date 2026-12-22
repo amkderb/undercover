@@ -227,6 +227,14 @@ fun OrderScreen(game: UndercoverGame) {
             color = Muted,
             fontSize = 13.sp
         )
+        Spacer(Modifier.height(4.dp))
+        Text(
+            "UNDERCOVERS STILL HIDING: ${alive.count { game.players.getOrNull(it)?.isUndercover == true }}",
+            color = Crimson,
+            fontWeight = FontWeight.Bold,
+            fontSize = 12.sp,
+            letterSpacing = 1.sp
+        )
         Spacer(Modifier.height(12.dp))
 
         NoirCard(Modifier.fillMaxWidth()) {
@@ -277,6 +285,15 @@ fun OrderScreen(game: UndercoverGame) {
                         fontWeight = FontWeight.Black,
                         fontSize = 44.sp
                     )
+                    if (game.timerLeft <= 0) {
+                        Text(
+                            "TIME'S UP",
+                            color = Crimson,
+                            fontWeight = FontWeight.Black,
+                            fontSize = 14.sp,
+                            letterSpacing = 1.5.sp
+                        )
+                    }
                     Spacer(Modifier.height(8.dp))
                     Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                         NoirButton(
@@ -540,9 +557,14 @@ fun RoundEndScreen(game: UndercoverGame) {
 
         NoirCard(Modifier.fillMaxWidth()) {
             Column(Modifier.padding(16.dp)) {
-                SectionLabel("SCORES")
+                SectionLabel("SCORES · THIS ROUND")
                 Spacer(Modifier.height(6.dp))
                 sorted.forEachIndexed { i, p ->
+                    val gain = when {
+                        civWin && !p.isUndercover -> 2
+                        !civWin && p.isUndercover -> 3
+                        else -> 0
+                    }
                     Row(
                         Modifier
                             .fillMaxWidth()
@@ -555,7 +577,18 @@ fun RoundEndScreen(game: UndercoverGame) {
                             Spacer(Modifier.width(8.dp))
                             Text("${i + 1}. ${p.name}", color = Cream, fontWeight = FontWeight.Bold)
                         }
-                        Text("${p.score} pts", color = Gold, fontWeight = FontWeight.Bold)
+                        Row(verticalAlignment = Alignment.CenterVertically) {
+                            if (gain > 0) {
+                                Text(
+                                    "+$gain THIS ROUND",
+                                    color = Gold,
+                                    fontWeight = FontWeight.Bold,
+                                    fontSize = 11.sp
+                                )
+                                Spacer(Modifier.width(8.dp))
+                            }
+                            Text("${p.score} pts", color = Gold, fontWeight = FontWeight.Bold)
+                        }
                     }
                 }
             }
@@ -661,6 +694,48 @@ fun MatchEndScreen(game: UndercoverGame) {
             }
         }
 
+        if (game.roundLog.isNotEmpty()) {
+            Spacer(Modifier.height(12.dp))
+            NoirCard(Modifier.fillMaxWidth()) {
+                Column(Modifier.padding(16.dp)) {
+                    SectionLabel("ROUND BY ROUND")
+                    Spacer(Modifier.height(6.dp))
+                    game.roundLog.forEach { r ->
+                        Row(
+                            Modifier
+                                .fillMaxWidth()
+                                .padding(vertical = 4.dp),
+                            verticalAlignment = Alignment.Top
+                        ) {
+                            Text(
+                                "R${r.number}",
+                                color = Gold,
+                                fontWeight = FontWeight.Black,
+                                fontFamily = FontFamily.Serif,
+                                fontSize = 13.sp,
+                                modifier = Modifier.width(34.dp)
+                            )
+                            Column(Modifier.weight(1f)) {
+                                Text(
+                                    if (r.winner == "CIVILIANS") "CIVILIANS WIN" else "UNDERCOVERS WIN",
+                                    color = if (r.winner == "CIVILIANS") Gold else Crimson,
+                                    fontWeight = FontWeight.Bold,
+                                    fontSize = 11.sp,
+                                    letterSpacing = 1.sp
+                                )
+                                Text(
+                                    r.gains.joinToString("  ") { "${it.first} +${it.second}" },
+                                    color = Cream,
+                                    fontSize = 12.sp,
+                                    lineHeight = 16.sp
+                                )
+                            }
+                        }
+                    }
+                }
+            }
+        }
+
         Spacer(Modifier.height(16.dp))
         NoirButton(
             "PLAY AGAIN (SAME PLAYERS)",
@@ -672,8 +747,26 @@ fun MatchEndScreen(game: UndercoverGame) {
         NoirButton(
             "SHARE RESULT",
             onClick = {
-                val line = sorted.joinToString(", ") { "${it.name} ${it.score} pts" }
-                shareText(ctx, "Undercover match over! Standings: $line")
+                val board = sorted.mapIndexed { i, p ->
+                    val medal = when {
+                        i == 0 -> "1."
+                        i == 1 -> "2."
+                        i == 2 -> "3."
+                        else -> "${i + 1}."
+                    }
+                    "$medal ${p.name} - ${p.score} pts"
+                }.joinToString("\n")
+                val head = if (top > 0) {
+                    val leaders = sorted.filter { it.score == top }.map { it.name }
+                    if (leaders.size == 1) "Winner: ${leaders.first()}!" else "Tie: ${leaders.joinToString(" & ")}!"
+                } else ""
+                val card = buildString {
+                    append("UNDERCOVER - MATCH OVER\n")
+                    if (head.isNotEmpty()) append(head + "\n")
+                    append(board)
+                    append("\nRounds played: ${thisMatch.size}  |  Civilians $civWins · Undercovers $ucWins")
+                }
+                shareText(ctx, card)
             },
             primary = false,
             modifier = Modifier.fillMaxWidth(),

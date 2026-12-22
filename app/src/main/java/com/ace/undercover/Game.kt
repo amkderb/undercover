@@ -32,6 +32,12 @@ data class VoteReveal(
     val wasUndercover: Boolean
 )
 
+data class RoundPoints(
+    val number: Int,
+    val winner: String,
+    val gains: List<Pair<String, Int>>
+)
+
 class UndercoverGame(context: Context) {
     private val prefs = context.getSharedPreferences("undercover", Context.MODE_PRIVATE)
     private val sfx = SoundFx()
@@ -98,6 +104,8 @@ class UndercoverGame(context: Context) {
     var history by mutableStateOf(listOf<RoundRecord>())
         private set
     var lastVotesSummary by mutableStateOf("")
+        private set
+    var roundLog by mutableStateOf(listOf<RoundPoints>())
         private set
 
     private var usedPairs = mutableSetOf<String>()
@@ -203,6 +211,10 @@ class UndercoverGame(context: Context) {
 
     fun soundFail() {
         if (soundOn) sfx.play(ToneGenerator.TONE_PROP_NACK)
+    }
+
+    fun soundTick() {
+        if (soundOn) sfx.play(ToneGenerator.TONE_PROP_BEEP2)
     }
 
     private fun clampAuto() {
@@ -317,6 +329,7 @@ class UndercoverGame(context: Context) {
         turnNo = 1
         targetReached = false
         roundVotedOut = emptyList()
+        roundLog = emptyList()
         usedPairs = mutableSetOf()
         startRoles()
         soundTap()
@@ -400,6 +413,7 @@ class UndercoverGame(context: Context) {
         if (!timerRunning) return
         if (timerLeft > 1) {
             timerLeft -= 1
+            if (timerLeft <= 10) soundTick()
         } else {
             timerLeft = 0
             timerRunning = false
@@ -495,6 +509,14 @@ class UndercoverGame(context: Context) {
             soundFail()
         }
         targetReached = targetScore > 0 && players.any { it.score >= targetScore }
+        val gains = players.map { p ->
+            p.name to when {
+                winner == "CIVILIANS" && !p.isUndercover -> 2
+                winner == "UNDERCOVERS" && p.isUndercover -> 3
+                else -> 0
+            }
+        }
+        roundLog = roundLog + RoundPoints(matchRound, winner, gains)
         history = history + RoundRecord(
             number = matchRound,
             winner = winner,
@@ -534,6 +556,7 @@ class UndercoverGame(context: Context) {
         turnNo = 1
         targetReached = false
         roundVotedOut = emptyList()
+        roundLog = emptyList()
         usedPairs = mutableSetOf()
         startRoles()
         soundTap()

@@ -58,7 +58,13 @@ fun LobbyScreen(game: UndercoverGame) {
     var showHow by remember { mutableStateOf(false) }
     var showHistory by remember { mutableStateOf(false) }
     var showWords by remember { mutableStateOf(false) }
+    var showTutorial by remember { mutableStateOf(false) }
     val canStart = game.names.size in 4..12
+
+    if (showTutorial) {
+        TutorialScreen(onDone = { showTutorial = false }, onSkip = { showTutorial = false })
+        return
+    }
 
     Column(
         Modifier
@@ -262,6 +268,12 @@ fun LobbyScreen(game: UndercoverGame) {
                     letterSpacing = 1.sp
                 )
                 Spacer(Modifier.height(8.dp))
+                Text(
+                    "TICK SOUND IN THE LAST 10 SECONDS",
+                    color = Muted,
+                    fontSize = 10.sp
+                )
+                Spacer(Modifier.height(8.dp))
                 FlowRow(
                     horizontalArrangement = Arrangement.spacedBy(8.dp),
                     verticalArrangement = Arrangement.spacedBy(8.dp)
@@ -381,6 +393,16 @@ fun LobbyScreen(game: UndercoverGame) {
             modifier = Modifier.fillMaxWidth()
         )
 
+        Spacer(Modifier.height(8.dp))
+
+        NoirButton(
+            "TUTORIAL",
+            onClick = { showTutorial = true },
+            primary = false,
+            modifier = Modifier.fillMaxWidth(),
+            fontSize = 12.sp
+        )
+
         Spacer(Modifier.height(10.dp))
 
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -415,7 +437,7 @@ fun LobbyScreen(game: UndercoverGame) {
 
         Spacer(Modifier.height(16.dp))
         Text(
-            "UNDERCOVER v1.1 · OFFLINE PARTY GAME · NO ADS",
+            "UNDERCOVER v1.2 · OFFLINE PARTY GAME · NO ADS",
             color = Muted,
             fontSize = 10.sp,
             letterSpacing = 1.sp

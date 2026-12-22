@@ -126,7 +126,83 @@ object WordPacks {
         "Portal" to "Wormhole"
     )
 
-    val mixed: List<Pair<String, String>> = food + animals + places + objects + screen
+
+    val sports: List<Pair<String, String>> = listOf(
+        "Football" to "Handball",
+        "Table tennis" to "Badminton",
+        "Basketball" to "Volleyball",
+        "Tennis" to "Squash",
+        "Swimming" to "Diving",
+        "Running" to "Jogging",
+        "Boxing" to "Wrestling",
+        "Cycling" to "Skating",
+        "Gymnastics" to "Ballet",
+        "Karate" to "Taekwondo",
+        "Skiing" to "Snowboarding",
+        "Surfing" to "Windsurfing",
+        "Cricket" to "Baseball",
+        "Golf" to "Mini golf",
+        "Rowing" to "Kayaking",
+        "Archery" to "Darts",
+        "Fencing" to "Judo",
+        "Marathon" to "Sprint",
+        "Goalkeeper" to "Defender",
+        "Referee" to "Coach",
+        "Stadium" to "Gym",
+        "Trophy" to "Medal"
+    )
+
+    val school: List<Pair<String, String>> = listOf(
+        "Exam" to "Quiz",
+        "Homework" to "Project",
+        "Maths" to "Physics",
+        "Chemistry" to "Biology",
+        "English" to "Arabic",
+        "History" to "Geography",
+        "Notebook" to "Textbook",
+        "Whiteboard" to "Blackboard",
+        "Calculator" to "Ruler",
+        "Backpack" to "Locker",
+        "Canteen" to "Cafeteria",
+        "Detention" to "Suspension",
+        "Headteacher" to "Principal",
+        "Classmate" to "Teammate",
+        "Library" to "Study hall",
+        "Report card" to "Certificate",
+        "Revision" to "Cramming",
+        "Timetable" to "Schedule",
+        "Bell" to "Alarm",
+        "Uniform" to "Costume",
+        "Clipboard" to "Folder",
+        "Graduation" to "Prom"
+    )
+
+    val arabic: List<Pair<String, String>> = listOf(
+        "شاي" to "قهوة",
+        "بيتزا" to "فطيرة",
+        "قطار" to "مترو",
+        "بحر" to "نهر",
+        "شمس" to "قمر",
+        "قلم" to "مرسم",
+        "كتاب" to "دفتر",
+        "هاتف" to "تابلت",
+        "دراجة" to "موتوسيكل",
+        "مدرسة" to "جامعة",
+        "سوق" to "مول",
+        "ملعب" to "جيم",
+        "قهوة تركي" to "نسكافيه",
+        "كشري" to "محشي",
+        "فول" to "طعمية",
+        "حلاق" to "صالون",
+        "صيدلية" to "مستشفى",
+        "مطار" to "محطة",
+        "فيلا" to "شقة",
+        "جبل" to "بركان",
+        "مطر" to "ثلج",
+        "عيد" to "أجازة"
+    )
+
+    val mixed: List<Pair<String, String>> = food + animals + places + objects + screen + sports + school + arabic
 
     val totalPairs: Int = mixed.size
 }
@@ -137,6 +213,9 @@ enum class Pack(val label: String) {
     PLACES("Places"),
     OBJECTS("Objects"),
     SCREEN("Screen"),
+    SPORTS("Sports"),
+    SCHOOL("School"),
+    ARABIC("Arabic"),
     MIXED("Mixed"),
     MYWORDS("My Words");
 
@@ -146,6 +225,9 @@ enum class Pack(val label: String) {
         PLACES -> WordPacks.places
         OBJECTS -> WordPacks.objects
         SCREEN -> WordPacks.screen
+        SPORTS -> WordPacks.sports
+        SCHOOL -> WordPacks.school
+        ARABIC -> WordPacks.arabic
         MIXED -> WordPacks.mixed
         MYWORDS -> emptyList()
     }

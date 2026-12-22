@@ -214,10 +214,15 @@ check "lobby start button" "START GAME" "$OUT/01b-lobby-all.xml"
 check "lobby how to play" "HOW TO PLAY" "$OUT/01b-lobby-all.xml"
 check "lobby history" "HISTORY (0)" "$OUT/01b-lobby-all.xml"
 check "lobby ask pally" "ASK PALLY" "$OUT/01b-lobby-all.xml"
-check "lobby version" "UNDERCOVER v1.1" "$OUT/01b-lobby-all.xml"
+check "lobby version" "UNDERCOVER v1.2" "$OUT/01b-lobby-all.xml"
 check "lobby play to" "PLAY TO" "$OUT/01b-lobby-all.xml"
 check "lobby my words" "MY WORDS" "$OUT/01b-lobby-all.xml"
 check "lobby add words" "ADD CUSTOM WORDS" "$OUT/01b-lobby-all.xml"
+check "lobby pack sports" "Sports" "$OUT/01b-lobby-all.xml"
+check "lobby pack school" "School" "$OUT/01b-lobby-all.xml"
+check "lobby pack arabic" "Arabic" "$OUT/01b-lobby-all.xml"
+check "lobby timer tick note" "TICK SOUND IN THE LAST 10 SECONDS" "$OUT/01b-lobby-all.xml"
+check "lobby tutorial button" "TUTORIAL" "$OUT/01b-lobby-all.xml"
 scroll_top
 
 # ---------- 2. add 4 players ----------
@@ -271,7 +276,15 @@ tap_text "SAVE PAIR" exact || true
 sleep 2
 dump_ui 02d-words-saved
 check "custom pair saved" "CUSTOM PAIRS: 1" "$OUT/02d-words-saved.xml"
-check "my words chip" "My Words" "$OUT/02d-words-saved.xml"
+: > "$OUT/02e-mywords-all.xml"
+scroll_top
+for _j in 1 2 3 4 5 6 7 8; do
+  scroll_down
+  dump_ui "02e-s$_j"
+  cat "$OUT/02e-s$_j.xml" >> "$OUT/02e-mywords-all.xml" 2>/dev/null || true
+done
+check "my words chip" "My Words" "$OUT/02e-mywords-all.xml"
+scroll_top
 
 # ---------- 3. round 1 reveal ----------
 tap_scroll "START GAME" 5 || true
@@ -312,6 +325,7 @@ reveal_all "r1"
 sleep 1
 dump_ui 05-order
 check "speaking order" "SPEAKING ORDER" "$OUT/05-order.xml"
+check "undercovers hiding count" "UNDERCOVERS STILL HIDING" "$OUT/05-order.xml"
 check "one sentence rule" "ONE sentence" "$OUT/05-order.xml"
 check "timer shown" "TIMER" "$OUT/05-order.xml"
 check "start timer button" "START TIMER" "$OUT/05-order.xml"
@@ -381,6 +395,7 @@ check_or "round points" "+2 POINTS EACH" "+3 POINTS EACH" "$OUT/08-round-end.xml
 check "round civilian word" "CIVILIAN WORD" "$OUT/08-round-end.xml"
 check "round undercover word" "UNDERCOVER WORD" "$OUT/08-round-end.xml"
 check "round scores" "SCORES" "$OUT/08-round-end.xml"
+check "round this round gains" "SCORES · THIS ROUND" "$OUT/08-round-end.xml"
 check "next round button" "NEXT ROUND" "$OUT/08-round-end.xml"
 check "end match button" "END MATCH" "$OUT/08-round-end.xml"
 
@@ -421,6 +436,7 @@ check "match over" "MATCH OVER" "$OUT/09-match-end.xml"
 check "standings" "STANDINGS" "$OUT/09-match-end.xml"
 check "rounds played stat" "ROUNDS PLAYED" "$OUT/09-match-end.xml"
 check "top score" "TOP SCORE" "$OUT/09-match-end.xml"
+check "round by round" "ROUND BY ROUND" "$OUT/09-match-end.xml"
 check "play again same players" "PLAY AGAIN (SAME PLAYERS)" "$OUT/09-match-end.xml"
 check "share result" "SHARE RESULT" "$OUT/09-match-end.xml"
 check "new lobby button" "NEW LOBBY" "$OUT/09-match-end.xml"
@@ -467,6 +483,29 @@ check "how to play text" "4 to 12 players" "$OUT/11-howto.xml"
 check "how to play scoring" "Undercovers win: +3" "$OUT/11-howto.xml"
 tap_text "GOT IT" exact || true
 sleep 1
+
+# ---------- 7. tutorial ----------
+scroll_up
+tap_scroll "TUTORIAL" 5 || true
+sleep 1
+dump_ui 12-tutorial-1
+check "tutorial open" "TUTORIAL" "$OUT/12-tutorial-1.xml"
+check "tutorial step 1" "STEP 1 OF 5" "$OUT/12-tutorial-1.xml"
+tap_text "NEXT" exact || true
+sleep 1
+dump_ui 12-tutorial-2
+check "tutorial step 2" "STEP 2 OF 5" "$OUT/12-tutorial-2.xml"
+for _s in 3 4 5; do
+  tap_text "NEXT" exact || true
+  sleep 1
+done
+shot 12-tutorial-5 1
+dump_ui 12-tutorial-5
+check "tutorial step 5" "STEP 5 OF 5" "$OUT/12-tutorial-5.xml"
+tap_text "DONE" exact || true
+sleep 2
+dump_ui 12b-after-tutorial
+check "tutorial closed" "START GAME" "$OUT/12b-after-tutorial.xml"
 
 # ---------- logs ----------
 adb logcat -d | grep -i "FATAL EXCEPTION" > "$OUT/crash.txt" || true
