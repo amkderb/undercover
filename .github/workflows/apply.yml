@@ -17,9 +17,9 @@ jobs:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
           mkdir -p /tmp/src
-          gh release download source-upload --pattern 'undercover-full.tar.gz' --dir /tmp/src --clobber
-          tar -xzf /tmp/src/undercover-full.tar.gz -C /tmp/src
-          rm -f /tmp/src/undercover-full.tar.gz
+          gh release download source-upload --pattern 'undercover-src.tar.gz' --dir /tmp/src --clobber
+          tar -xzf /tmp/src/undercover-src.tar.gz -C /tmp/src
+          rm -f /tmp/src/undercover-src.tar.gz
           cp -r /tmp/src/. .
 
       - name: Commit and push
