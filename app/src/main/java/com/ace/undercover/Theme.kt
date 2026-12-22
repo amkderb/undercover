@@ -28,6 +28,24 @@ val CrimsonDeep = Color(0xFF2A1020)
 val Cream = Color(0xFFF5EBDD)
 val Muted = Color(0xFFB6A6C9)
 
+val PlayerColors = listOf(
+    Color(0xFFF0C060),
+    Color(0xFF6FD8C2),
+    Color(0xFFE8708F),
+    Color(0xFF8FB4FF),
+    Color(0xFFF29A5B),
+    Color(0xFFB78CF2),
+    Color(0xFF7BD88F),
+    Color(0xFFF0E060),
+    Color(0xFF5FD3F3),
+    Color(0xFFFF8AD8),
+    Color(0xFFC7E36A),
+    Color(0xFFE06060)
+)
+
+fun playerColor(index: Int): Color =
+    PlayerColors[((index % PlayerColors.size) + PlayerColors.size) % PlayerColors.size]
+
 private val NoirScheme = darkColorScheme(
     primary = Gold,
     onPrimary = Ink,

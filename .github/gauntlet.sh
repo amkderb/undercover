@@ -204,14 +204,20 @@ check "lobby word pack" "WORD PACK" "$OUT/01-lobby.xml"
 check "lobby pack summary" "PACK: FOOD" "$OUT/01-lobby.xml"
 check "lobby timer summary" "TIMER: 60S" "$OUT/01-lobby.xml"
 check "lobby settings toggle word" "Undercover sees the word" "$OUT/01-lobby.xml"
-scroll_down
-scroll_down
-dump_ui 01b-lobby-bottom
-check "lobby start button" "START GAME" "$OUT/01b-lobby-bottom.xml"
-check "lobby how to play" "HOW TO PLAY" "$OUT/01b-lobby-bottom.xml"
-check "lobby history" "HISTORY (0)" "$OUT/01b-lobby-bottom.xml"
-check "lobby ask pally" "ASK PALLY" "$OUT/01b-lobby-bottom.xml"
-check "lobby version" "UNDERCOVER v1.0" "$OUT/01b-lobby-bottom.xml"
+: > "$OUT/01b-lobby-all.xml"
+for _i in 1 2 3 4 5 6 7 8; do
+  scroll_down
+  dump_ui "lobby-s$_i"
+  cat "$OUT/lobby-s$_i.xml" >> "$OUT/01b-lobby-all.xml" 2>/dev/null || true
+done
+check "lobby start button" "START GAME" "$OUT/01b-lobby-all.xml"
+check "lobby how to play" "HOW TO PLAY" "$OUT/01b-lobby-all.xml"
+check "lobby history" "HISTORY (0)" "$OUT/01b-lobby-all.xml"
+check "lobby ask pally" "ASK PALLY" "$OUT/01b-lobby-all.xml"
+check "lobby version" "UNDERCOVER v1.1" "$OUT/01b-lobby-all.xml"
+check "lobby play to" "PLAY TO" "$OUT/01b-lobby-all.xml"
+check "lobby my words" "MY WORDS" "$OUT/01b-lobby-all.xml"
+check "lobby add words" "ADD CUSTOM WORDS" "$OUT/01b-lobby-all.xml"
 scroll_top
 
 # ---------- 2. add 4 players ----------
@@ -245,6 +251,27 @@ tap_scroll "Animals" 4 || true
 sleep 1
 dump_ui 02b-pack
 check "pack switched" "PACK: ANIMALS" "$OUT/02b-pack.xml"
+
+# custom word pair
+tap_scroll "ADD CUSTOM WORDS" 8 || true
+sleep 1
+dump_ui 02c-words-dialog
+check "custom words dialog" "ADD WORD PAIR" "$OUT/02c-words-dialog.xml"
+tap_text "Civilian word field" exact || true
+sleep 1
+adb shell input text "Sunrise" || true
+sleep 1
+tap_text "Undercover word field" exact || true
+sleep 1
+adb shell input text "Sunset" || true
+sleep 1
+kb_off
+sleep 1
+tap_text "SAVE PAIR" exact || true
+sleep 2
+dump_ui 02d-words-saved
+check "custom pair saved" "CUSTOM PAIRS: 1" "$OUT/02d-words-saved.xml"
+check "my words chip" "My Words" "$OUT/02d-words-saved.xml"
 
 # ---------- 3. round 1 reveal ----------
 tap_scroll "START GAME" 5 || true

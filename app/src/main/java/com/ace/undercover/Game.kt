@@ -13,7 +13,8 @@ data class Player(
     val word: String,
     val isUndercover: Boolean,
     val alive: Boolean = true,
-    val score: Int = 0
+    val score: Int = 0,
+    val color: Int = 0
 )
 
 data class RoundRecord(
@@ -53,6 +54,14 @@ class UndercoverGame(context: Context) {
         private set
     var hapticsOn by mutableStateOf(true)
         private set
+    var targetScore by mutableStateOf(0)
+        private set
+    var myPairs by mutableStateOf(listOf<Pair<String, String>>())
+        private set
+    var targetReached by mutableStateOf(false)
+        private set
+    var confirmQuit by mutableStateOf(false)
+        private set
 
     var players by mutableStateOf(listOf<Player>())
         private set
@@ -91,12 +100,81 @@ class UndercoverGame(context: Context) {
     var lastVotesSummary by mutableStateOf("")
         private set
 
+    private var usedPairs = mutableSetOf<String>()
+
     init {
         soundOn = prefs.getBoolean("sound", true)
         hapticsOn = prefs.getBoolean("haptics", true)
         undercoverKnowsWord = prefs.getBoolean("knows_word", true)
         timerSeconds = prefs.getInt("timer", 60)
         timerLeft = timerSeconds
+        targetScore = prefs.getInt("target", 0).let { if (it in listOf(0, 5, 10, 15)) it else 0 }
+        myPairs = (prefs.getString("mypairs", "") ?: "")
+            .split("\n")
+            .mapNotNull { line ->
+                val p = line.split("|")
+                if (p.size == 2 && p[0].isNotBlank() && p[1].isNotBlank()) p[0].trim() to p[1].trim() else null
+            }
+            .take(60)
+        val savedPack = packFromName(prefs.getString("pack", ""))
+        pack = when {
+            savedPack == null -> Pack.FOOD
+            savedPack == Pack.MYWORDS && myPairs.isEmpty() -> Pack.FOOD
+            else -> savedPack
+        }
+        names = (prefs.getString("names", "") ?: "")
+            .split("\n")
+            .map { it.trim() }
+            .filter { it.isNotEmpty() }
+            .take(12)
+        loadHistory()
+        clampAuto()
+    }
+
+    private fun packFromName(n: String?): Pack? = Pack.values().firstOrNull { it.name == n }
+
+    fun pairsFor(p: Pack): List<Pair<String, String>> =
+        if (p == Pack.MYWORDS) myPairs else p.pairs()
+
+    private fun saveLobby() {
+        prefs.edit()
+            .putString("names", names.joinToString("\n"))
+            .putString("pack", pack.name)
+            .putInt("target", targetScore)
+            .putString("mypairs", myPairs.joinToString("\n") { it.first + "|" + it.second })
+            .apply()
+    }
+
+    private fun saveHistory() {
+        val kept = history.takeLast(60)
+        val enc = kept.joinToString("\u0001") { r ->
+            listOf(
+                r.number.toString(),
+                r.winner,
+                r.civilianWord,
+                r.undercoverWord,
+                r.votedOut.joinToString("\u0003"),
+                r.undercovers.joinToString("\u0003")
+            ).joinToString("\u0002")
+        }
+        prefs.edit().putString("history", enc).apply()
+    }
+
+    private fun loadHistory() {
+        val raw = prefs.getString("history", "") ?: ""
+        if (raw.isBlank()) return
+        history = raw.split("\u0001").mapNotNull { line ->
+            val p = line.split("\u0002")
+            if (p.size < 6) return@mapNotNull null
+            RoundRecord(
+                number = p[0].toIntOrNull() ?: return@mapNotNull null,
+                winner = p[1],
+                civilianWord = p[2],
+                undercoverWord = p[3],
+                votedOut = if (p[4].isEmpty()) emptyList() else p[4].split("\u0003"),
+                undercovers = if (p[5].isEmpty()) emptyList() else p[5].split("\u0003")
+            )
+        }
     }
 
     fun release() {
@@ -143,6 +221,7 @@ class UndercoverGame(context: Context) {
         if (nm.isEmpty() || names.size >= 12) return
         names = names + nm
         clampAuto()
+        saveLobby()
         soundTap()
     }
 
@@ -150,11 +229,48 @@ class UndercoverGame(context: Context) {
         if (index in names.indices) {
             names = names.filterIndexed { i, _ -> i != index }
             clampAuto()
+            saveLobby()
         }
     }
 
+    fun clearNames() {
+        if (names.isEmpty()) return
+        names = emptyList()
+        undercoverManual = false
+        clampAuto()
+        saveLobby()
+        soundTap()
+    }
+
     fun choosePack(p: Pack) {
+        if (p == Pack.MYWORDS && myPairs.isEmpty()) return
         pack = p
+        saveLobby()
+        soundTap()
+    }
+
+    fun addPair(civRaw: String, ucRaw: String) {
+        val a = civRaw.trim().replace("\n", " ").take(24)
+        val b = ucRaw.trim().replace("\n", " ").take(24)
+        if (a.isEmpty() || b.isEmpty()) return
+        if (myPairs.size >= 60) return
+        if (myPairs.any { it.first.equals(a, true) && it.second.equals(b, true) }) return
+        myPairs = myPairs + (a to b)
+        saveLobby()
+        soundTap()
+    }
+
+    fun removePair(index: Int) {
+        if (index !in myPairs.indices) return
+        myPairs = myPairs.filterIndexed { i, _ -> i != index }
+        if (pack == Pack.MYWORDS && myPairs.isEmpty()) pack = Pack.FOOD
+        saveLobby()
+    }
+
+    fun setTarget(n: Int) {
+        if (n !in listOf(0, 5, 10, 15)) return
+        targetScore = n
+        saveLobby()
         soundTap()
     }
 
@@ -196,16 +312,26 @@ class UndercoverGame(context: Context) {
 
     fun startMatch() {
         if (names.size !in 4..12) return
-        players = names.map { Player(it, "", false, true, 0) }
+        players = names.mapIndexed { i, n -> Player(n, "", false, true, 0, i) }
         matchRound = 1
         turnNo = 1
+        targetReached = false
         roundVotedOut = emptyList()
+        usedPairs = mutableSetOf()
         startRoles()
         soundTap()
     }
 
     private fun startRoles() {
-        val pair = pack.pairs().random()
+        val pool = pairsFor(pack)
+        if (pool.isEmpty()) return
+        var avail = pool.filter { "${it.first}|${it.second}" !in usedPairs }
+        if (avail.isEmpty()) {
+            usedPairs = mutableSetOf()
+            avail = pool
+        }
+        val pair = avail.random()
+        usedPairs.add("${pair.first}|${pair.second}")
         civilianWord = pair.first
         undercoverWord = pair.second
         val maxUc = maxUndercovers(players.size)
@@ -368,6 +494,7 @@ class UndercoverGame(context: Context) {
             players = players.map { p -> if (p.isUndercover) p.copy(score = p.score + 3) else p }
             soundFail()
         }
+        targetReached = targetScore > 0 && players.any { it.score >= targetScore }
         history = history + RoundRecord(
             number = matchRound,
             winner = winner,
@@ -376,11 +503,17 @@ class UndercoverGame(context: Context) {
             votedOut = roundVotedOut,
             undercovers = players.filter { it.isUndercover }.map { it.name }
         )
+        saveHistory()
         phase = Phase.ROUND_END
     }
 
     fun nextRound() {
         if (phase != Phase.ROUND_END) return
+        if (targetReached) {
+            phase = Phase.MATCH_END
+            soundTap()
+            return
+        }
         matchRound += 1
         turnNo = 1
         startRoles()
@@ -396,12 +529,31 @@ class UndercoverGame(context: Context) {
 
     fun playAgainSamePlayers() {
         if (players.isEmpty()) return
-        players = players.map { Player(it.name, "", false, true, 0) }
+        players = players.mapIndexed { i, p -> Player(p.name, "", false, true, 0, i) }
         matchRound = 1
         turnNo = 1
+        targetReached = false
         roundVotedOut = emptyList()
+        usedPairs = mutableSetOf()
         startRoles()
         soundTap()
+    }
+
+    fun requestQuit() {
+        if (phase == Phase.SETUP || phase == Phase.MATCH_END) {
+            newLobby()
+        } else {
+            confirmQuit = true
+        }
+    }
+
+    fun confirmQuitNow() {
+        confirmQuit = false
+        newLobby()
+    }
+
+    fun cancelQuit() {
+        confirmQuit = false
     }
 
     fun newLobby() {
@@ -412,6 +564,7 @@ class UndercoverGame(context: Context) {
         voteReveal = null
         timerRunning = false
         cardFlipped = false
+        confirmQuit = false
         soundTap()
     }
 }

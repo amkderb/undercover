@@ -120,13 +120,17 @@ fun RevealScreen(game: UndercoverGame) {
         PlayTopBar(game)
         Spacer(Modifier.height(10.dp))
         Text("PASS THE PHONE TO", color = Muted, fontSize = 12.sp, letterSpacing = 2.sp)
-        Text(
-            player.name.uppercase(),
-            style = MaterialTheme.typography.headlineMedium,
-            color = Gold,
-            fontFamily = FontFamily.Serif,
-            textAlign = TextAlign.Center
-        )
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            ColorDot(playerColor(player.color), 14)
+            Spacer(Modifier.width(8.dp))
+            Text(
+                player.name.uppercase(),
+                style = MaterialTheme.typography.headlineMedium,
+                color = Gold,
+                fontFamily = FontFamily.Serif,
+                textAlign = TextAlign.Center
+            )
+        }
         Text(
             "REVEAL ${game.revealIndex + 1} OF ${game.players.size}",
             color = Crimson,
@@ -242,6 +246,8 @@ fun OrderScreen(game: UndercoverGame) {
                             fontSize = 16.sp,
                             modifier = Modifier.width(26.dp)
                         )
+                        ColorDot(playerColor(game.players[idx].color), 10)
+                        Spacer(Modifier.width(8.dp))
                         Text(
                             game.players[idx].name,
                             color = Cream,
@@ -322,12 +328,16 @@ fun VoteScreen(game: UndercoverGame) {
         Spacer(Modifier.height(10.dp))
         if (voter != null && voterIdx != null) {
             Text("PASS THE PHONE TO", color = Muted, fontSize = 12.sp, letterSpacing = 2.sp)
-            Text(
-                voter.name.uppercase(),
-                style = MaterialTheme.typography.headlineMedium,
-                color = Gold,
-                fontFamily = FontFamily.Serif
-            )
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                ColorDot(playerColor(voter.color), 14)
+                Spacer(Modifier.width(8.dp))
+                Text(
+                    voter.name.uppercase(),
+                    style = MaterialTheme.typography.headlineMedium,
+                    color = Gold,
+                    fontFamily = FontFamily.Serif
+                )
+            }
             Text(
                 "VOTE ${game.voterPos + 1} OF ${voters.size}",
                 color = Crimson,
@@ -354,13 +364,17 @@ fun VoteScreen(game: UndercoverGame) {
                             .clickable { game.castVote(idx) }
                             .padding(16.dp)
                     ) {
-                        Text(
-                            "Vote ${p.name}",
-                            color = Gold,
-                            fontWeight = FontWeight.Bold,
-                            fontFamily = FontFamily.Serif,
-                            fontSize = 17.sp
-                        )
+                        Row(verticalAlignment = Alignment.CenterVertically) {
+                            ColorDot(playerColor(p.color), 11)
+                            Spacer(Modifier.width(10.dp))
+                            Text(
+                                "Vote ${p.name}",
+                                color = Gold,
+                                fontWeight = FontWeight.Bold,
+                                fontFamily = FontFamily.Serif,
+                                fontSize = 17.sp
+                            )
+                        }
                     }
                 }
             }
@@ -486,6 +500,16 @@ fun RoundEndScreen(game: UndercoverGame) {
             fontWeight = FontWeight.Bold,
             letterSpacing = 1.5.sp
         )
+        if (game.targetReached) {
+            Spacer(Modifier.height(6.dp))
+            Text(
+                "TARGET ${game.targetScore} POINTS REACHED",
+                color = Gold,
+                fontWeight = FontWeight.Black,
+                fontSize = 13.sp,
+                letterSpacing = 1.5.sp
+            )
+        }
         Spacer(Modifier.height(14.dp))
 
         NoirCard(Modifier.fillMaxWidth()) {
@@ -523,9 +547,14 @@ fun RoundEndScreen(game: UndercoverGame) {
                         Modifier
                             .fillMaxWidth()
                             .padding(vertical = 4.dp),
+                        verticalAlignment = Alignment.CenterVertically,
                         horizontalArrangement = Arrangement.SpaceBetween
                     ) {
-                        Text("${i + 1}. ${p.name}", color = Cream, fontWeight = FontWeight.Bold)
+                        Row(verticalAlignment = Alignment.CenterVertically) {
+                            ColorDot(playerColor(p.color), 10)
+                            Spacer(Modifier.width(8.dp))
+                            Text("${i + 1}. ${p.name}", color = Cream, fontWeight = FontWeight.Bold)
+                        }
                         Text("${p.score} pts", color = Gold, fontWeight = FontWeight.Bold)
                     }
                 }
@@ -534,17 +563,19 @@ fun RoundEndScreen(game: UndercoverGame) {
 
         Spacer(Modifier.height(16.dp))
         NoirButton(
-            "NEXT ROUND",
+            if (game.targetReached) "FINAL RESULTS" else "NEXT ROUND",
             onClick = { game.nextRound() },
             modifier = Modifier.fillMaxWidth()
         )
-        Spacer(Modifier.height(8.dp))
-        NoirButton(
-            "END MATCH",
-            onClick = { game.endMatch() },
-            primary = false,
-            modifier = Modifier.fillMaxWidth()
-        )
+        if (!game.targetReached) {
+            Spacer(Modifier.height(8.dp))
+            NoirButton(
+                "END MATCH",
+                onClick = { game.endMatch() },
+                primary = false,
+                modifier = Modifier.fillMaxWidth()
+            )
+        }
         Spacer(Modifier.height(10.dp))
     }
 }
@@ -604,9 +635,14 @@ fun MatchEndScreen(game: UndercoverGame) {
                         Modifier
                             .fillMaxWidth()
                             .padding(vertical = 4.dp),
+                        verticalAlignment = Alignment.CenterVertically,
                         horizontalArrangement = Arrangement.SpaceBetween
                     ) {
-                        Text("${i + 1}. ${p.name}", color = Cream, fontWeight = FontWeight.Bold)
+                        Row(verticalAlignment = Alignment.CenterVertically) {
+                            ColorDot(playerColor(p.color), 10)
+                            Spacer(Modifier.width(8.dp))
+                            Text("${i + 1}. ${p.name}", color = Cream, fontWeight = FontWeight.Bold)
+                        }
                         Text("${p.score} pts", color = Gold, fontWeight = FontWeight.Bold)
                     }
                 }

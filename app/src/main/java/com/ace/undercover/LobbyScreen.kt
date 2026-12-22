@@ -57,6 +57,7 @@ fun LobbyScreen(game: UndercoverGame) {
     var nameInput by remember { mutableStateOf("") }
     var showHow by remember { mutableStateOf(false) }
     var showHistory by remember { mutableStateOf(false) }
+    var showWords by remember { mutableStateOf(false) }
     val canStart = game.names.size in 4..12
 
     Column(
@@ -95,7 +96,20 @@ fun LobbyScreen(game: UndercoverGame) {
                     horizontalArrangement = Arrangement.SpaceBetween
                 ) {
                     SectionLabel("PLAYERS")
-                    Text("${game.names.size} / 12 players", color = Muted, fontSize = 12.sp)
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        if (game.names.isNotEmpty()) {
+                            Text(
+                                "CLEAR ALL",
+                                color = Crimson,
+                                fontSize = 11.sp,
+                                fontWeight = FontWeight.Bold,
+                                modifier = Modifier
+                                    .clickable { game.clearNames() }
+                                    .padding(end = 12.dp)
+                            )
+                        }
+                        Text("${game.names.size} / 12 players", color = Muted, fontSize = 12.sp)
+                    }
                 }
                 Spacer(Modifier.height(10.dp))
                 Row(verticalAlignment = Alignment.CenterVertically) {
@@ -143,9 +157,11 @@ fun LobbyScreen(game: UndercoverGame) {
                                 Modifier
                                     .clip(RoundedCornerShape(50))
                                     .background(CardEdge)
-                                    .padding(start = 12.dp, end = 6.dp, top = 6.dp, bottom = 6.dp),
+                                    .padding(start = 10.dp, end = 6.dp, top = 6.dp, bottom = 6.dp),
                                 verticalAlignment = Alignment.CenterVertically
                             ) {
+                                ColorDot(playerColor(idx), 10)
+                                Spacer(Modifier.width(6.dp))
                                 Text(nm, color = Cream, fontWeight = FontWeight.Bold, fontSize = 14.sp)
                                 Spacer(Modifier.width(6.dp))
                                 Box(
@@ -228,9 +244,11 @@ fun LobbyScreen(game: UndercoverGame) {
                     horizontalArrangement = Arrangement.spacedBy(8.dp),
                     verticalArrangement = Arrangement.spacedBy(8.dp)
                 ) {
-                    Pack.values().forEach { p ->
-                        NoirChip(p.label, game.pack == p) { game.choosePack(p) }
-                    }
+                    Pack.values()
+                        .filter { it != Pack.MYWORDS || game.myPairs.isNotEmpty() }
+                        .forEach { p ->
+                            NoirChip(p.label, game.pack == p) { game.choosePack(p) }
+                        }
                 }
 
                 Spacer(Modifier.height(14.dp))
@@ -256,6 +274,29 @@ fun LobbyScreen(game: UndercoverGame) {
                     }
                 }
 
+                Spacer(Modifier.height(14.dp))
+                SectionLabel("PLAY TO")
+                Spacer(Modifier.height(4.dp))
+                Text(
+                    "PLAY TO: ${if (game.targetScore == 0) "NO LIMIT" else "${game.targetScore} POINTS"}",
+                    color = Gold,
+                    fontWeight = FontWeight.Bold,
+                    fontSize = 11.sp,
+                    letterSpacing = 1.sp
+                )
+                Spacer(Modifier.height(8.dp))
+                FlowRow(
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    verticalArrangement = Arrangement.spacedBy(8.dp)
+                ) {
+                    listOf(0, 5, 10, 15).forEach { n ->
+                        NoirChip(
+                            if (n == 0) "Off" else "$n pts",
+                            game.targetScore == n
+                        ) { game.setTarget(n) }
+                    }
+                }
+
                 Spacer(Modifier.height(12.dp))
                 ToggleRow(
                     "Undercover sees the word",
@@ -264,6 +305,70 @@ fun LobbyScreen(game: UndercoverGame) {
                 ) { game.setKnowsWord(it) }
                 ToggleRow("Sound", "Card flips, votes and wins", game.soundOn) { game.setSound(it) }
                 ToggleRow("Haptics", "Little taps on every move", game.hapticsOn) { game.setHaptics(it) }
+            }
+        }
+
+        Spacer(Modifier.height(14.dp))
+
+        NoirCard(Modifier.fillMaxWidth()) {
+            Column(Modifier.padding(16.dp)) {
+                Row(
+                    Modifier.fillMaxWidth(),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.SpaceBetween
+                ) {
+                    SectionLabel("MY WORDS")
+                    Text("CUSTOM PAIRS: ${game.myPairs.size}", color = Muted, fontSize = 11.sp)
+                }
+                Spacer(Modifier.height(4.dp))
+                Text(
+                    "Add your own pair: one word for the civilians, a close one for the undercover.",
+                    color = Muted,
+                    fontSize = 11.sp
+                )
+                if (game.myPairs.isNotEmpty()) {
+                    Spacer(Modifier.height(10.dp))
+                    FlowRow(
+                        horizontalArrangement = Arrangement.spacedBy(8.dp),
+                        verticalArrangement = Arrangement.spacedBy(8.dp)
+                    ) {
+                        game.myPairs.forEachIndexed { idx, pr ->
+                            Row(
+                                Modifier
+                                    .clip(RoundedCornerShape(50))
+                                    .background(CardEdge)
+                                    .padding(start = 12.dp, end = 6.dp, top = 6.dp, bottom = 6.dp),
+                                verticalAlignment = Alignment.CenterVertically
+                            ) {
+                                Text(
+                                    "${pr.first} / ${pr.second}",
+                                    color = Cream,
+                                    fontWeight = FontWeight.Bold,
+                                    fontSize = 12.sp
+                                )
+                                Spacer(Modifier.width(6.dp))
+                                Box(
+                                    Modifier
+                                        .size(22.dp)
+                                        .clip(RoundedCornerShape(50))
+                                        .clickable { game.removePair(idx) }
+                                        .semantics { contentDescription = "remove pair ${pr.first}" },
+                                    contentAlignment = Alignment.Center
+                                ) {
+                                    Text("x", color = Crimson, fontWeight = FontWeight.Black, fontSize = 12.sp)
+                                }
+                            }
+                        }
+                    }
+                }
+                Spacer(Modifier.height(10.dp))
+                NoirButton(
+                    "ADD CUSTOM WORDS",
+                    onClick = { showWords = true },
+                    primary = false,
+                    modifier = Modifier.fillMaxWidth(),
+                    fontSize = 12.sp
+                )
             }
         }
 
@@ -310,7 +415,7 @@ fun LobbyScreen(game: UndercoverGame) {
 
         Spacer(Modifier.height(16.dp))
         Text(
-            "UNDERCOVER v1.0 · OFFLINE PARTY GAME · NO ADS",
+            "UNDERCOVER v1.1 · OFFLINE PARTY GAME · NO ADS",
             color = Muted,
             fontSize = 10.sp,
             letterSpacing = 1.sp
@@ -362,7 +467,7 @@ fun LobbyScreen(game: UndercoverGame) {
                     if (game.history.isEmpty()) {
                         Text("NO ROUNDS PLAYED YET", color = Muted, fontSize = 13.sp)
                     } else {
-                        game.history.forEach { r ->
+                        game.history.reversed().forEach { r ->
                             val winColor = if (r.winner == "CIVILIANS") Gold else Crimson
                             Text(
                                 "ROUND ${r.number} · ${r.winner}",
@@ -390,6 +495,80 @@ fun LobbyScreen(game: UndercoverGame) {
             confirmButton = {
                 TextButton(onClick = { showHistory = false }) {
                     Text("CLOSE", color = Gold, fontWeight = FontWeight.Bold)
+                }
+            }
+        )
+    }
+
+    if (showWords) {
+        var civ by remember { mutableStateOf("") }
+        var uc by remember { mutableStateOf("") }
+        AlertDialog(
+            onDismissRequest = { showWords = false },
+            containerColor = Card,
+            title = {
+                Text("ADD WORD PAIR", color = Gold, fontFamily = FontFamily.Serif, fontWeight = FontWeight.Black)
+            },
+            text = {
+                Column {
+                    Text(
+                        "Two close words. Civilians get the first, the undercover gets the second.",
+                        color = Muted,
+                        fontSize = 12.sp
+                    )
+                    Spacer(Modifier.height(10.dp))
+                    OutlinedTextField(
+                        value = civ,
+                        onValueChange = { if (it.length <= 24) civ = it },
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .semantics { contentDescription = "Civilian word field" },
+                        placeholder = { Text("Civilian word") },
+                        singleLine = true,
+                        keyboardOptions = KeyboardOptions(
+                            capitalization = KeyboardCapitalization.Words,
+                            imeAction = ImeAction.Next
+                        ),
+                        colors = fieldColors()
+                    )
+                    Spacer(Modifier.height(8.dp))
+                    OutlinedTextField(
+                        value = uc,
+                        onValueChange = { if (it.length <= 24) uc = it },
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .semantics { contentDescription = "Undercover word field" },
+                        placeholder = { Text("Undercover word") },
+                        singleLine = true,
+                        keyboardOptions = KeyboardOptions(
+                            capitalization = KeyboardCapitalization.Words,
+                            imeAction = ImeAction.Done
+                        ),
+                        keyboardActions = KeyboardActions(onDone = {
+                            keyboard?.hide()
+                            focus.clearFocus()
+                        }),
+                        colors = fieldColors()
+                    )
+                }
+            },
+            confirmButton = {
+                TextButton(onClick = {
+                    game.addPair(civ, uc)
+                    keyboard?.hide()
+                    focus.clearFocus()
+                    showWords = false
+                }) {
+                    Text("SAVE PAIR", color = Gold, fontWeight = FontWeight.Bold)
+                }
+            },
+            dismissButton = {
+                TextButton(onClick = {
+                    keyboard?.hide()
+                    focus.clearFocus()
+                    showWords = false
+                }) {
+                    Text("CANCEL", color = Muted, fontWeight = FontWeight.Bold)
                 }
             }
         )

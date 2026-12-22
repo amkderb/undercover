@@ -121,6 +121,16 @@ fun SectionLabel(text: String, color: Color = Gold) {
 }
 
 @Composable
+fun ColorDot(color: Color, size: Int = 10) {
+    Box(
+        Modifier
+            .size(size.dp)
+            .clip(CircleShape)
+            .background(color)
+    )
+}
+
+@Composable
 fun NoirChip(text: String, selected: Boolean, onClick: () -> Unit) {
     val shape = RoundedCornerShape(50)
     Box(
@@ -210,7 +220,7 @@ fun PlayTopBar(game: UndercoverGame, subtitle: String = "") {
             Modifier
                 .clip(shape)
                 .border(1.dp, CardEdge, shape)
-                .clickable { game.newLobby() }
+                .clickable { game.requestQuit() }
                 .padding(horizontal = 14.dp, vertical = 6.dp)
         ) {
             Text("QUIT", color = Cream, fontSize = 11.sp, fontWeight = FontWeight.Bold, letterSpacing = 1.sp)

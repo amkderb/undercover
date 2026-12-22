@@ -137,7 +137,8 @@ enum class Pack(val label: String) {
     PLACES("Places"),
     OBJECTS("Objects"),
     SCREEN("Screen"),
-    MIXED("Mixed");
+    MIXED("Mixed"),
+    MYWORDS("My Words");
 
     fun pairs(): List<Pair<String, String>> = when (this) {
         FOOD -> WordPacks.food
@@ -146,5 +147,6 @@ enum class Pack(val label: String) {
         OBJECTS -> WordPacks.objects
         SCREEN -> WordPacks.screen
         MIXED -> WordPacks.mixed
+        MYWORDS -> emptyList()
     }
 }
