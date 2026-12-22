@@ -153,7 +153,7 @@ class UndercoverGame(context: Context) {
         }
     }
 
-    fun setPack(p: Pack) {
+    fun choosePack(p: Pack) {
         pack = p
         soundTap()
     }

@@ -220,7 +220,7 @@ fun LobbyScreen(game: UndercoverGame) {
                     verticalArrangement = Arrangement.spacedBy(8.dp)
                 ) {
                     Pack.values().forEach { p ->
-                        NoirChip(p.label, game.pack == p) { game.setPack(p) }
+                        NoirChip(p.label, game.pack == p) { game.choosePack(p) }
                     }
                 }
 
