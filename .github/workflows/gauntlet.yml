@@ -6,7 +6,7 @@ on:
 permissions:
   contents: write
 
-cobs:
+jobs:
   gauntlet:
     runs-on: ubuntu-latest
     timeout-minutes: 75
