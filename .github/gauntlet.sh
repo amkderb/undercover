@@ -62,7 +62,7 @@ shot() {
 dump_ui() {
   rm -f "$OUT/$1.xml"
   adb shell rm -f /sdcard/ui.xml >/dev/null 2>&1 || true
-  for _i in 1 2 3; do
+  for _d in 1 2 3; do
     adb shell uiautomator dump /sdcard/ui.xml >/dev/null 2>&1 || true
     adb pull /sdcard/ui.xml "$OUT/$1.xml" >/dev/null 2>&1 || true
     if [ -s "$OUT/$1.xml" ]; then return 0; fi
@@ -88,7 +88,7 @@ scroll_down() {
 }
 
 scroll_top() {
-  for _i in 1 2 3; do
+  for _t in 1 2 3; do
     adb shell input swipe $((W / 2)) $((H * 35 / 100)) $((W / 2)) $((H * 86 / 100)) 250 || true
   done
   sleep 2
