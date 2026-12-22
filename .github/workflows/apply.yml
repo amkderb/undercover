@@ -2,6 +2,11 @@ name: Apply source upload
 
 on:
   workflow_dispatch:
+    inputs:
+      asset:
+        description: 'Source tar asset name on the source-upload release'
+        required: false
+        default: 'undercover-src.tar.gz'
 
 permissions:
   contents: write
@@ -17,9 +22,9 @@ jobs:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
           mkdir -p /tmp/src
-          gh release download source-upload --pattern 'undercover-src.tar.gz' --dir /tmp/src --clobber
-          tar -xzf /tmp/src/undercover-src.tar.gz -C /tmp/src
-          rm -f /tmp/src/undercover-src.tar.gz
+          gh release download source-upload --pattern '${{ inputs.asset }}' --dir /tmp/src --clobber
+          tar -xzf "/tmp/src/${{ inputs.asset }}" -C /tmp/src
+          rm -f "/tmp/src/${{ inputs.asset }}"
           cp -r /tmp/src/. .
 
       - name: Commit and push
