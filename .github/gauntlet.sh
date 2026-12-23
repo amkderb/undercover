@@ -203,7 +203,6 @@ check "lobby auto rule" "AUTO: 1 FOR 4-6" "$OUT/01-lobby.xml"
 check "lobby word pack" "WORD PACK" "$OUT/01-lobby.xml"
 check "lobby pack summary" "PACK: FOOD" "$OUT/01-lobby.xml"
 check "lobby timer summary" "TIMER: 60S" "$OUT/01-lobby.xml"
-check "lobby settings toggle word" "Undercover sees the word" "$OUT/01-lobby.xml"
 : > "$OUT/01b-lobby-all.xml"
 for _i in 1 2 3 4 5 6 7 8; do
   scroll_down
@@ -214,15 +213,20 @@ check "lobby start button" "START GAME" "$OUT/01b-lobby-all.xml"
 check "lobby how to play" "HOW TO PLAY" "$OUT/01b-lobby-all.xml"
 check "lobby history" "HISTORY (0)" "$OUT/01b-lobby-all.xml"
 check "lobby ask pally" "ASK PALLY" "$OUT/01b-lobby-all.xml"
-check "lobby version" "UNDERCOVER v1.2" "$OUT/01b-lobby-all.xml"
+check "lobby version" "UNDERCOVER v1.3" "$OUT/01b-lobby-all.xml"
 check "lobby play to" "PLAY TO" "$OUT/01b-lobby-all.xml"
 check "lobby my words" "MY WORDS" "$OUT/01b-lobby-all.xml"
 check "lobby add words" "ADD CUSTOM WORDS" "$OUT/01b-lobby-all.xml"
+check "lobby timer 30 chip" "30s" "$OUT/01b-lobby-all.xml"
+check "lobby pack count" "PAIRS" "$OUT/01b-lobby-all.xml"
+check "lobby career" "CAREER" "$OUT/01b-lobby-all.xml"
+check "lobby career matches" "MATCHES PLAYED" "$OUT/01b-lobby-all.xml"
 check "lobby pack sports" "Sports" "$OUT/01b-lobby-all.xml"
 check "lobby pack school" "School" "$OUT/01b-lobby-all.xml"
 check "lobby pack arabic" "Arabic" "$OUT/01b-lobby-all.xml"
 check "lobby timer tick note" "TICK SOUND IN THE LAST 10 SECONDS" "$OUT/01b-lobby-all.xml"
 check "lobby tutorial button" "TUTORIAL" "$OUT/01b-lobby-all.xml"
+check "lobby settings toggle word" "Undercover sees the word" "$OUT/01b-lobby-all.xml"
 scroll_top
 
 # ---------- 2. add 4 players ----------
@@ -439,7 +443,14 @@ check "top score" "TOP SCORE" "$OUT/09-match-end.xml"
 check "round by round" "ROUND BY ROUND" "$OUT/09-match-end.xml"
 check "play again same players" "PLAY AGAIN (SAME PLAYERS)" "$OUT/09-match-end.xml"
 check "share result" "SHARE RESULT" "$OUT/09-match-end.xml"
-check "new lobby button" "NEW LOBBY" "$OUT/09-match-end.xml"
+rm -f "$OUT/09-match-end-low.xml"
+for _i in 1 2 3 4 5; do
+  scroll_down
+  dump_ui "09-match-end-s$_i"
+  cat "$OUT/09-match-end-s$_i.xml" >> "$OUT/09-match-end-low.xml" 2>/dev/null || true
+done
+check "new lobby button" "NEW LOBBY" "$OUT/09-match-end-low.xml"
+scroll_top
 
 tap_text "PLAY AGAIN (SAME PLAYERS)" exact || true
 sleep 2
@@ -472,6 +483,7 @@ dump_ui 10-history
 check "history dialog" "ROUND HISTORY" "$OUT/10-history.xml"
 check "history round 1" "ROUND 1" "$OUT/10-history.xml"
 check "history round 2" "ROUND 2" "$OUT/10-history.xml"
+check "history clear button" "CLEAR HISTORY" "$OUT/10-history.xml"
 tap_text "CLOSE" exact || true
 sleep 1
 
@@ -481,6 +493,8 @@ dump_ui 11-howto
 check "how to play dialog" "HOW TO PLAY" "$OUT/11-howto.xml"
 check "how to play text" "4 to 12 players" "$OUT/11-howto.xml"
 check "how to play scoring" "Undercovers win: +3" "$OUT/11-howto.xml"
+check "how to play packs" "Sports, School, Arabic" "$OUT/11-howto.xml"
+check "how to play tutorial" "5 step walkthrough" "$OUT/11-howto.xml"
 tap_text "GOT IT" exact || true
 sleep 1
 
@@ -505,7 +519,13 @@ check "tutorial step 5" "STEP 5 OF 5" "$OUT/12-tutorial-5.xml"
 tap_text "DONE" exact || true
 sleep 2
 dump_ui 12b-after-tutorial
-check "tutorial closed" "START GAME" "$OUT/12b-after-tutorial.xml"
+rm -f "$OUT/12c-after-tutorial-all.xml"
+for _i in 1 2 3 4 5; do
+  scroll_down
+  dump_ui "12c-after-tutorial-s$_i"
+  cat "$OUT/12c-after-tutorial-s$_i.xml" >> "$OUT/12c-after-tutorial-all.xml" 2>/dev/null || true
+done
+check "tutorial closed" "START GAME" "$OUT/12c-after-tutorial-all.xml"
 
 # ---------- logs ----------
 adb logcat -d | grep -i "FATAL EXCEPTION" > "$OUT/crash.txt" || true

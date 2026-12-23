@@ -239,7 +239,7 @@ fun LobbyScreen(game: UndercoverGame) {
                 SectionLabel("WORD PACK")
                 Spacer(Modifier.height(4.dp))
                 Text(
-                    "PACK: ${game.pack.label.uppercase()}",
+                    "PACK: ${game.pack.label.uppercase()} · ${game.pairsFor(game.pack).size} PAIRS",
                     color = Gold,
                     fontWeight = FontWeight.Bold,
                     fontSize = 11.sp,
@@ -278,7 +278,7 @@ fun LobbyScreen(game: UndercoverGame) {
                     horizontalArrangement = Arrangement.spacedBy(8.dp),
                     verticalArrangement = Arrangement.spacedBy(8.dp)
                 ) {
-                    listOf(0, 60, 90, 120).forEach { s ->
+                    listOf(0, 30, 60, 90, 120).forEach { s ->
                         NoirChip(
                             if (s == 0) "Off" else "${s}s",
                             game.timerSeconds == s
@@ -436,8 +436,22 @@ fun LobbyScreen(game: UndercoverGame) {
         }
 
         Spacer(Modifier.height(16.dp))
+
+        NoirCard(Modifier.fillMaxWidth()) {
+            Column(Modifier.padding(16.dp)) {
+                SectionLabel("CAREER")
+                Spacer(Modifier.height(4.dp))
+                StatRow("MATCHES PLAYED", "${game.careerMatches}")
+                StatRow("ROUNDS PLAYED", "${game.careerRounds}")
+                StatRow("BEST MATCH SCORE", "${game.careerBest} PTS")
+                StatRow("CIVILIAN WINS", "${game.careerCivWins}")
+                StatRow("UNDERCOVER WINS", "${game.careerUcWins}")
+            }
+        }
+
+        Spacer(Modifier.height(16.dp))
         Text(
-            "UNDERCOVER v1.2 · OFFLINE PARTY GAME · NO ADS",
+            "UNDERCOVER v1.3 · OFFLINE PARTY GAME · NO ADS",
             color = Muted,
             fontSize = 10.sp,
             letterSpacing = 1.sp
@@ -456,12 +470,15 @@ fun LobbyScreen(game: UndercoverGame) {
                 Column(Modifier.verticalScroll(rememberScrollState())) {
                     val lines = listOf(
                         "4 to 12 players share one phone. One or more are undercovers and get a slightly different word.",
+                        "Pick a word pack (Food, Animals, Places, Objects, Screen, Sports, School, Arabic, Mixed or your own My Words), a round timer from 30 to 120 seconds and a Play To target.",
                         "Pass the phone: each player taps to reveal their word in private, then hides it.",
                         "Take turns saying ONE sentence describing your word. Never say the word itself.",
+                        "The round timer ticks in the last 10 seconds and stops at TIME'S UP. The talking order shows how many undercovers are still hiding.",
                         "Everyone votes in secret by passing the phone. The player with the most votes is out. A tie means no one is out.",
                         "If an undercover is voted out, the two words are revealed. Keep going until every undercover is out or the undercovers equal the civilians.",
-                        "Civilians win: +2 points each. Undercovers win: +3 points each. Scores carry across rounds until the match ends.",
-                        "Undercover variant: turn off 'Undercover sees the word' and the undercover gets no word at all."
+                        "Civilians win: +2 points each. Undercovers win: +3 points each. Scores carry across rounds until the match ends or someone reaches the Play To target.",
+                        "Undercover variant: turn off 'Undercover sees the word' and the undercover gets no word at all.",
+                        "New here? Tap TUTORIAL on the lobby for a 5 step walkthrough."
                     )
                     lines.forEach { line ->
                         Text(line, color = Cream, fontSize = 14.sp, lineHeight = 20.sp)
@@ -517,6 +534,13 @@ fun LobbyScreen(game: UndercoverGame) {
             confirmButton = {
                 TextButton(onClick = { showHistory = false }) {
                     Text("CLOSE", color = Gold, fontWeight = FontWeight.Bold)
+                }
+            },
+            dismissButton = {
+                if (game.history.isNotEmpty()) {
+                    TextButton(onClick = { game.clearHistory() }) {
+                        Text("CLEAR HISTORY", color = Crimson, fontWeight = FontWeight.Bold)
+                    }
                 }
             }
         )

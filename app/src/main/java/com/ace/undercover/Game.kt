@@ -107,8 +107,19 @@ class UndercoverGame(context: Context) {
         private set
     var roundLog by mutableStateOf(listOf<RoundPoints>())
         private set
+    var careerMatches by mutableStateOf(0)
+        private set
+    var careerRounds by mutableStateOf(0)
+        private set
+    var careerBest by mutableStateOf(0)
+        private set
+    var careerCivWins by mutableStateOf(0)
+        private set
+    var careerUcWins by mutableStateOf(0)
+        private set
 
     private var usedPairs = mutableSetOf<String>()
+    private var recentPairs = mutableSetOf<String>()
 
     init {
         soundOn = prefs.getBoolean("sound", true)
@@ -136,6 +147,17 @@ class UndercoverGame(context: Context) {
             .filter { it.isNotEmpty() }
             .take(12)
         loadHistory()
+        careerMatches = prefs.getInt("c_matches", 0)
+        careerRounds = prefs.getInt("c_rounds", 0)
+        careerBest = prefs.getInt("c_best", 0)
+        careerCivWins = prefs.getInt("c_civ", 0)
+        careerUcWins = prefs.getInt("c_uc", 0)
+        recentPairs = (prefs.getString("recent", "") ?: "")
+            .split("\n")
+            .map { it.trim() }
+            .filter { it.contains("|") }
+            .take(12)
+            .toMutableSet()
         clampAuto()
     }
 
@@ -166,6 +188,28 @@ class UndercoverGame(context: Context) {
             ).joinToString("\u0002")
         }
         prefs.edit().putString("history", enc).apply()
+    }
+
+    private fun saveCareer() {
+        prefs.edit()
+            .putInt("c_matches", careerMatches)
+            .putInt("c_rounds", careerRounds)
+            .putInt("c_best", careerBest)
+            .putInt("c_civ", careerCivWins)
+            .putInt("c_uc", careerUcWins)
+            .apply()
+    }
+
+    private fun saveRecent() {
+        val kept = recentPairs.toList().takeLast(12).toMutableSet()
+        recentPairs = kept
+        prefs.edit().putString("recent", kept.joinToString("\n")).apply()
+    }
+
+    fun clearHistory() {
+        history = emptyList()
+        saveHistory()
+        soundTap()
     }
 
     private fun loadHistory() {
@@ -338,13 +382,18 @@ class UndercoverGame(context: Context) {
     private fun startRoles() {
         val pool = pairsFor(pack)
         if (pool.isEmpty()) return
-        var avail = pool.filter { "${it.first}|${it.second}" !in usedPairs }
+        var avail = pool.filter { "${it.first}|${it.second}" !in usedPairs && "${it.first}|${it.second}" !in recentPairs }
+        if (avail.isEmpty()) {
+            avail = pool.filter { "${it.first}|${it.second}" !in usedPairs }
+        }
         if (avail.isEmpty()) {
             usedPairs = mutableSetOf()
             avail = pool
         }
         val pair = avail.random()
         usedPairs.add("${pair.first}|${pair.second}")
+        recentPairs.add("${pair.first}|${pair.second}")
+        saveRecent()
         civilianWord = pair.first
         undercoverWord = pair.second
         val maxUc = maxUndercovers(players.size)
@@ -526,12 +575,16 @@ class UndercoverGame(context: Context) {
             undercovers = players.filter { it.isUndercover }.map { it.name }
         )
         saveHistory()
+        careerRounds += 1
+        if (winner == "CIVILIANS") careerCivWins += 1 else careerUcWins += 1
+        saveCareer()
         phase = Phase.ROUND_END
     }
 
     fun nextRound() {
         if (phase != Phase.ROUND_END) return
         if (targetReached) {
+            recordCareerMatch()
             phase = Phase.MATCH_END
             soundTap()
             return
@@ -544,9 +597,17 @@ class UndercoverGame(context: Context) {
 
     fun endMatch() {
         if (phase == Phase.ROUND_END) {
+            recordCareerMatch()
             phase = Phase.MATCH_END
             soundTap()
         }
+    }
+
+    private fun recordCareerMatch() {
+        careerMatches += 1
+        val top = players.maxOfOrNull { it.score } ?: 0
+        if (top > careerBest) careerBest = top
+        saveCareer()
     }
 
     fun playAgainSamePlayers() {
