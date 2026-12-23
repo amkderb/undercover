@@ -244,6 +244,102 @@ fun shareText(context: Context, text: String) {
     }
 }
 
+fun shareResultImage(
+    ctx: Context,
+    winner: String,
+    rowLines: List<String>,
+    footer: String,
+    fallbackText: String
+) {
+    try {
+        val w = 1080
+        val h = 1440
+        val bmp = android.graphics.Bitmap.createBitmap(w, h, android.graphics.Bitmap.Config.ARGB_8888)
+        val cv = android.graphics.Canvas(bmp)
+        cv.drawColor(android.graphics.Color.parseColor("#100A1A"))
+        val gold = android.graphics.Color.parseColor("#F0C060")
+        val cream = android.graphics.Color.parseColor("#F5EBDD")
+        val muted = android.graphics.Color.parseColor("#B6A6C9")
+        val crimson = android.graphics.Color.parseColor("#C22B45")
+        val border = android.graphics.Paint().apply {
+            style = android.graphics.Paint.Style.STROKE
+            strokeWidth = 6f
+            color = gold
+            isAntiAlias = true
+        }
+        cv.drawRoundRect(24f, 24f, (w - 24).toFloat(), (h - 24).toFloat(), 48f, 48f, border)
+        val center = android.graphics.Paint.Align.CENTER
+        val serif = android.graphics.Typeface.create(android.graphics.Typeface.SERIF, android.graphics.Typeface.BOLD)
+        val pTitle = android.graphics.Paint().apply {
+            color = gold
+            textSize = 96f
+            isAntiAlias = true
+            typeface = serif
+            textAlign = center
+        }
+        cv.drawText("UNDERCOVER", w / 2f, 190f, pTitle)
+        val pSub = android.graphics.Paint().apply {
+            color = crimson
+            textSize = 42f
+            isAntiAlias = true
+            typeface = serif
+            textAlign = center
+        }
+        cv.drawText("MATCH OVER", w / 2f, 268f, pSub)
+        val pWin = android.graphics.Paint().apply {
+            color = gold
+            textSize = 54f
+            isAntiAlias = true
+            typeface = serif
+            textAlign = center
+        }
+        cv.drawText(winner, w / 2f, 384f, pWin)
+        val pRow = android.graphics.Paint().apply {
+            color = cream
+            textSize = 50f
+            isAntiAlias = true
+            typeface = serif
+            textAlign = android.graphics.Paint.Align.LEFT
+        }
+        var y = 510f
+        rowLines.take(8).forEach { line ->
+            cv.drawText(line, 110f, y, pRow)
+            y += 112f
+        }
+        val pFoot = android.graphics.Paint().apply {
+            color = muted
+            textSize = 36f
+            isAntiAlias = true
+            textAlign = center
+        }
+        cv.drawText(footer, w / 2f, (h - 110).toFloat(), pFoot)
+        val pSmall = android.graphics.Paint().apply {
+            color = muted
+            textSize = 30f
+            isAntiAlias = true
+            textAlign = center
+        }
+        cv.drawText("PASS · DISCUSS · VOTE", w / 2f, (h - 60).toFloat(), pSmall)
+
+        val dir = java.io.File(ctx.cacheDir, "shared")
+        if (!dir.exists()) dir.mkdirs()
+        val file = java.io.File(dir, "undercover-result.png")
+        java.io.FileOutputStream(file).use { out ->
+            bmp.compress(android.graphics.Bitmap.CompressFormat.PNG, 100, out)
+        }
+        val uri = androidx.core.content.FileProvider.getUriForFile(ctx, "${ctx.packageName}.fileprovider", file)
+        val intent = Intent(Intent.ACTION_SEND).apply {
+            type = "image/png"
+            putExtra(Intent.EXTRA_STREAM, uri)
+            putExtra(Intent.EXTRA_TEXT, fallbackText)
+            addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
+        }
+        ctx.startActivity(Intent.createChooser(intent, "Share result card"))
+    } catch (_: Exception) {
+        shareText(ctx, fallbackText)
+    }
+}
+
 @Composable
 fun fieldColors() = OutlinedTextFieldDefaults.colors(
     focusedBorderColor = Gold,

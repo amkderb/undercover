@@ -38,6 +38,16 @@ data class RoundPoints(
     val gains: List<Pair<String, Int>>
 )
 
+data class PlayerCareer(
+    val name: String,
+    val matches: Int = 0,
+    val wins: Int = 0,
+    val best: Int = 0,
+    val rounds: Int = 0,
+    val ucPlays: Int = 0,
+    val ucCaught: Int = 0
+)
+
 class UndercoverGame(context: Context) {
     private val prefs = context.getSharedPreferences("undercover", Context.MODE_PRIVATE)
     private val sfx = SoundFx()
@@ -117,6 +127,8 @@ class UndercoverGame(context: Context) {
         private set
     var careerUcWins by mutableStateOf(0)
         private set
+    var playerCareers by mutableStateOf(listOf<PlayerCareer>())
+        private set
 
     private var usedPairs = mutableSetOf<String>()
     private var recentPairs = mutableSetOf<String>()
@@ -152,6 +164,7 @@ class UndercoverGame(context: Context) {
         careerBest = prefs.getInt("c_best", 0)
         careerCivWins = prefs.getInt("c_civ", 0)
         careerUcWins = prefs.getInt("c_uc", 0)
+        loadPlayerCareers()
         recentPairs = (prefs.getString("recent", "") ?: "")
             .split("\n")
             .map { it.trim() }
@@ -199,6 +212,46 @@ class UndercoverGame(context: Context) {
             .putInt("c_uc", careerUcWins)
             .apply()
     }
+
+    private fun loadPlayerCareers() {
+        val raw = prefs.getString("p_careers", "") ?: ""
+        if (raw.isBlank()) return
+        playerCareers = raw.split("\n").mapNotNull { line ->
+            val p = line.split("|")
+            if (p.size < 7) return@mapNotNull null
+            PlayerCareer(
+                name = p[0],
+                matches = p[1].toIntOrNull() ?: 0,
+                wins = p[2].toIntOrNull() ?: 0,
+                best = p[3].toIntOrNull() ?: 0,
+                rounds = p[4].toIntOrNull() ?: 0,
+                ucPlays = p[5].toIntOrNull() ?: 0,
+                ucCaught = p[6].toIntOrNull() ?: 0
+            )
+        }.take(40)
+    }
+
+    private fun savePlayerCareers() {
+        val enc = playerCareers.take(40).joinToString("\n") { c ->
+            listOf(
+                c.name, c.matches.toString(), c.wins.toString(), c.best.toString(),
+                c.rounds.toString(), c.ucPlays.toString(), c.ucCaught.toString()
+            ).joinToString("|")
+        }
+        prefs.edit().putString("p_careers", enc).apply()
+    }
+
+    private fun updatePlayerCareer(name: String, change: (PlayerCareer) -> PlayerCareer) {
+        val idx = playerCareers.indexOfFirst { it.name.equals(name, true) }
+        playerCareers = if (idx < 0) {
+            playerCareers + change(PlayerCareer(name))
+        } else {
+            playerCareers.mapIndexed { i, c -> if (i == idx) change(c) else c }
+        }
+    }
+
+    fun careerFor(name: String): PlayerCareer? =
+        playerCareers.firstOrNull { it.name.equals(name, true) }
 
     private fun saveRecent() {
         val kept = recentPairs.toList().takeLast(12).toMutableSet()
@@ -427,6 +480,29 @@ class UndercoverGame(context: Context) {
         }
     }
 
+    fun rerollPair() {
+        if (phase != Phase.REVEAL || revealIndex != 0 || cardFlipped) return
+        val pool = pairsFor(pack)
+        if (pool.size < 2) return
+        val cur = "$civilianWord|$undercoverWord"
+        var avail = pool.filter { "${it.first}|${it.second}" !in usedPairs && "${it.first}|${it.second}" !in recentPairs && "${it.first}|${it.second}" != cur }
+        if (avail.isEmpty()) avail = pool.filter { "${it.first}|${it.second}" !in usedPairs && "${it.first}|${it.second}" != cur }
+        if (avail.isEmpty()) avail = pool.filter { "${it.first}|${it.second}" != cur }
+        if (avail.isEmpty()) return
+        val pair = avail.random()
+        recentPairs.remove(cur)
+        usedPairs.add("${pair.first}|${pair.second}")
+        recentPairs.add("${pair.first}|${pair.second}")
+        saveRecent()
+        civilianWord = pair.first
+        undercoverWord = pair.second
+        players = players.map { p ->
+            if (p.isUndercover) p.copy(word = if (undercoverKnowsWord) undercoverWord else "")
+            else p.copy(word = civilianWord)
+        }
+        soundTap()
+    }
+
     fun revealNext() {
         if (phase != Phase.REVEAL) return
         if (revealIndex < players.size - 1) {
@@ -578,6 +654,17 @@ class UndercoverGame(context: Context) {
         careerRounds += 1
         if (winner == "CIVILIANS") careerCivWins += 1 else careerUcWins += 1
         saveCareer()
+        players.forEach { p ->
+            val caughtNow = p.isUndercover && roundVotedOut.contains(p.name)
+            updatePlayerCareer(p.name) { c ->
+                c.copy(
+                    rounds = c.rounds + 1,
+                    ucPlays = c.ucPlays + if (p.isUndercover) 1 else 0,
+                    ucCaught = c.ucCaught + if (caughtNow) 1 else 0
+                )
+            }
+        }
+        savePlayerCareers()
         phase = Phase.ROUND_END
     }
 
@@ -608,6 +695,16 @@ class UndercoverGame(context: Context) {
         val top = players.maxOfOrNull { it.score } ?: 0
         if (top > careerBest) careerBest = top
         saveCareer()
+        players.forEach { p ->
+            updatePlayerCareer(p.name) { c ->
+                c.copy(
+                    matches = c.matches + 1,
+                    wins = c.wins + if (top > 0 && p.score == top) 1 else 0,
+                    best = maxOf(c.best, p.score)
+                )
+            }
+        }
+        savePlayerCareers()
     }
 
     fun playAgainSamePlayers() {

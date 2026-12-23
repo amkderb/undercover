@@ -138,6 +138,12 @@ fun RevealScreen(game: UndercoverGame) {
             fontSize = 13.sp,
             letterSpacing = 1.5.sp
         )
+        Text(
+            "SCREEN STAYS ON",
+            color = Muted,
+            fontSize = 10.sp,
+            letterSpacing = 1.sp
+        )
         Spacer(Modifier.height(14.dp))
 
         Box(
@@ -199,6 +205,16 @@ fun RevealScreen(game: UndercoverGame) {
             },
             modifier = Modifier.fillMaxWidth()
         )
+        if (game.revealIndex == 0 && !game.cardFlipped) {
+            Spacer(Modifier.height(8.dp))
+            NoirButton(
+                "RE-ROLL PAIR",
+                onClick = { game.rerollPair() },
+                primary = false,
+                modifier = Modifier.fillMaxWidth(),
+                fontSize = 11.sp
+            )
+        }
         Spacer(Modifier.height(8.dp))
     }
 }
@@ -233,6 +249,12 @@ fun OrderScreen(game: UndercoverGame) {
             color = Crimson,
             fontWeight = FontWeight.Bold,
             fontSize = 12.sp,
+            letterSpacing = 1.sp
+        )
+        Text(
+            "SCREEN STAYS ON",
+            color = Muted,
+            fontSize = 10.sp,
             letterSpacing = 1.sp
         )
         Spacer(Modifier.height(12.dp))
@@ -745,7 +767,7 @@ fun MatchEndScreen(game: UndercoverGame) {
         )
         Spacer(Modifier.height(8.dp))
         NoirButton(
-            "SHARE RESULT",
+            "SHARE RESULT CARD",
             onClick = {
                 val board = sorted.mapIndexed { i, p ->
                     val medal = when {
@@ -766,7 +788,14 @@ fun MatchEndScreen(game: UndercoverGame) {
                     append(board)
                     append("\nRounds played: ${thisMatch.size}  |  Civilians $civWins · Undercovers $ucWins")
                 }
-                shareText(ctx, card)
+                val rows = sorted.mapIndexed { i, p -> "${i + 1}.  ${p.name}   ${p.score} PTS" }
+                shareResultImage(
+                    ctx = ctx,
+                    winner = if (head.isNotEmpty()) head.uppercase() else "MATCH OVER",
+                    rowLines = rows,
+                    footer = "ROUNDS PLAYED: ${thisMatch.size}  ·  CIVILIANS $civWins  ·  UNDERCOVERS $ucWins",
+                    fallbackText = card
+                )
             },
             primary = false,
             modifier = Modifier.fillMaxWidth(),

@@ -449,9 +449,54 @@ fun LobbyScreen(game: UndercoverGame) {
             }
         }
 
+        if (game.playerCareers.isNotEmpty()) {
+            Spacer(Modifier.height(14.dp))
+            NoirCard(Modifier.fillMaxWidth()) {
+                Column(Modifier.padding(16.dp)) {
+                    SectionLabel("PLAYER CAREER")
+                    Spacer(Modifier.height(4.dp))
+                    Text(
+                        "Saved by name across every match",
+                        color = Muted,
+                        fontSize = 11.sp
+                    )
+                    Spacer(Modifier.height(6.dp))
+                    game.playerCareers
+                        .sortedWith(
+                            compareByDescending<PlayerCareer> { it.wins }
+                                .thenByDescending { it.best }
+                                .thenByDescending { it.matches }
+                        )
+                        .take(12)
+                        .forEach { c ->
+                            Row(
+                                Modifier
+                                    .fillMaxWidth()
+                                    .padding(vertical = 4.dp),
+                                horizontalArrangement = Arrangement.SpaceBetween,
+                                verticalAlignment = Alignment.CenterVertically
+                            ) {
+                                Text(c.name, color = Cream, fontWeight = FontWeight.Bold, fontSize = 14.sp)
+                                Text(
+                                    "${c.matches} MATCHES · ${c.wins} WINS · BEST ${c.best}",
+                                    color = Gold,
+                                    fontWeight = FontWeight.Bold,
+                                    fontSize = 11.sp
+                                )
+                            }
+                            Text(
+                                "${c.rounds} ROUNDS · ${c.ucPlays} AS UNDERCOVER · ${c.ucCaught} CAUGHT",
+                                color = Muted,
+                                fontSize = 10.sp
+                            )
+                        }
+                }
+            }
+        }
+
         Spacer(Modifier.height(16.dp))
         Text(
-            "UNDERCOVER v1.3 · OFFLINE PARTY GAME · NO ADS",
+            "UNDERCOVER v1.4 · OFFLINE PARTY GAME · NO ADS",
             color = Muted,
             fontSize = 10.sp,
             letterSpacing = 1.sp
@@ -470,7 +515,7 @@ fun LobbyScreen(game: UndercoverGame) {
                 Column(Modifier.verticalScroll(rememberScrollState())) {
                     val lines = listOf(
                         "4 to 12 players share one phone. One or more are undercovers and get a slightly different word.",
-                        "Pick a word pack (Food, Animals, Places, Objects, Screen, Sports, School, Arabic, Mixed or your own My Words), a round timer from 30 to 120 seconds and a Play To target.",
+                        "Pick a word pack (Food, Animals, Places, Objects, Screen, Sports, School, Arabic, Movies, Anime, Ramadan, Egypt, Mixed or your own My Words), a round timer from 30 to 120 seconds and a Play To target.",
                         "Pass the phone: each player taps to reveal their word in private, then hides it.",
                         "Take turns saying ONE sentence describing your word. Never say the word itself.",
                         "The round timer ticks in the last 10 seconds and stops at TIME'S UP. The talking order shows how many undercovers are still hiding.",
@@ -478,6 +523,7 @@ fun LobbyScreen(game: UndercoverGame) {
                         "If an undercover is voted out, the two words are revealed. Keep going until every undercover is out or the undercovers equal the civilians.",
                         "Civilians win: +2 points each. Undercovers win: +3 points each. Scores carry across rounds until the match ends or someone reaches the Play To target.",
                         "Undercover variant: turn off 'Undercover sees the word' and the undercover gets no word at all.",
+                        "Before the first reveal you can tap RE-ROLL PAIR for a fresh word pair. At match end SHARE RESULT CARD sends an image of the scoreboard.",
                         "New here? Tap TUTORIAL on the lobby for a 5 step walkthrough."
                     )
                     lines.forEach { line ->

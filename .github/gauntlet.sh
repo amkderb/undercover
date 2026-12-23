@@ -213,7 +213,7 @@ check "lobby start button" "START GAME" "$OUT/01b-lobby-all.xml"
 check "lobby how to play" "HOW TO PLAY" "$OUT/01b-lobby-all.xml"
 check "lobby history" "HISTORY (0)" "$OUT/01b-lobby-all.xml"
 check "lobby ask pally" "ASK PALLY" "$OUT/01b-lobby-all.xml"
-check "lobby version" "UNDERCOVER v1.3" "$OUT/01b-lobby-all.xml"
+check "lobby version" "UNDERCOVER v1.4" "$OUT/01b-lobby-all.xml"
 check "lobby play to" "PLAY TO" "$OUT/01b-lobby-all.xml"
 check "lobby my words" "MY WORDS" "$OUT/01b-lobby-all.xml"
 check "lobby add words" "ADD CUSTOM WORDS" "$OUT/01b-lobby-all.xml"
@@ -224,6 +224,10 @@ check "lobby career matches" "MATCHES PLAYED" "$OUT/01b-lobby-all.xml"
 check "lobby pack sports" "Sports" "$OUT/01b-lobby-all.xml"
 check "lobby pack school" "School" "$OUT/01b-lobby-all.xml"
 check "lobby pack arabic" "Arabic" "$OUT/01b-lobby-all.xml"
+check "lobby pack movies" "Movies" "$OUT/01b-lobby-all.xml"
+check "lobby pack anime" "Anime" "$OUT/01b-lobby-all.xml"
+check "lobby pack ramadan" "Ramadan" "$OUT/01b-lobby-all.xml"
+check "lobby pack egypt" "Egypt" "$OUT/01b-lobby-all.xml"
 check "lobby timer tick note" "TICK SOUND IN THE LAST 10 SECONDS" "$OUT/01b-lobby-all.xml"
 check "lobby tutorial button" "TUTORIAL" "$OUT/01b-lobby-all.xml"
 check "lobby settings toggle word" "Undercover sees the word" "$OUT/01b-lobby-all.xml"
@@ -305,6 +309,13 @@ check "reveal handover" "PASS THE PHONE TO" "$OUT/03-handover.xml"
 check "reveal counter" "REVEAL 1 OF 4" "$OUT/03-handover.xml"
 check "reveal card front" "TAP TO REVEAL" "$OUT/03-handover.xml"
 check "reveal button" "REVEAL MY WORD" "$OUT/03-handover.xml"
+check "reveal screen stays on" "SCREEN STAYS ON" "$OUT/03-handover.xml"
+check "reroll pair button" "RE-ROLL PAIR" "$OUT/03-handover.xml"
+tap_text "RE-ROLL PAIR" exact || true
+sleep 1
+dump_ui 03b-reroll
+check "reroll keeps handover" "REVEAL MY WORD" "$OUT/03b-reroll.xml"
+check "reroll card front" "TAP TO REVEAL" "$OUT/03b-reroll.xml"
 
 reveal_all() {
   local tag="$1"
@@ -334,6 +345,7 @@ check "one sentence rule" "ONE sentence" "$OUT/05-order.xml"
 check "timer shown" "TIMER" "$OUT/05-order.xml"
 check "start timer button" "START TIMER" "$OUT/05-order.xml"
 check "start voting button" "START VOTING" "$OUT/05-order.xml"
+check "order screen stays on" "SCREEN STAYS ON" "$OUT/05-order.xml"
 
 # count roles across the four private reveals
 UC=0
@@ -442,7 +454,8 @@ check "rounds played stat" "ROUNDS PLAYED" "$OUT/09-match-end.xml"
 check "top score" "TOP SCORE" "$OUT/09-match-end.xml"
 check "round by round" "ROUND BY ROUND" "$OUT/09-match-end.xml"
 check "play again same players" "PLAY AGAIN (SAME PLAYERS)" "$OUT/09-match-end.xml"
-check "share result" "SHARE RESULT" "$OUT/09-match-end.xml"
+check "share result" "SHARE RESULT CARD" "$OUT/09-match-end.xml"
+check "share result image" "SHARE RESULT CARD" "$OUT/09-match-end.xml"
 rm -f "$OUT/09-match-end-low.xml"
 for _i in 1 2 3 4 5; do
   scroll_down
@@ -451,6 +464,15 @@ for _i in 1 2 3 4 5; do
 done
 check "new lobby button" "NEW LOBBY" "$OUT/09-match-end-low.xml"
 scroll_top
+
+tap_text "SHARE RESULT CARD" exact || true
+sleep 2
+adb shell dumpsys window 2>/dev/null | grep -iE "mCurrentFocus|mFocusedApp" > "$OUT/09d-share-focus.txt" || true
+if grep -qiE "intentresolver|chooser|resolver|share" "$OUT/09d-share-focus.txt"; then echo "share result opens chooser: YES" >> "$OUT/checks.txt"; else echo "share result opens chooser: NO" >> "$OUT/checks.txt"; fi
+adb shell input keyevent 4 || true
+sleep 1
+dump_ui 09d-after-share
+check "back from share to match end" "MATCH OVER" "$OUT/09d-after-share.xml"
 
 tap_text "PLAY AGAIN (SAME PLAYERS)" exact || true
 sleep 2
@@ -475,6 +497,9 @@ for _i in 1 2 3 4 5 6 7 8; do
   cat "$OUT/lobby2-s$_i.xml" >> "$OUT/10b-lobby-all.xml" 2>/dev/null || true
 done
 check "history count 2" "HISTORY (2)" "$OUT/10b-lobby-all.xml"
+check "player career card" "PLAYER CAREER" "$OUT/10b-lobby-all.xml"
+check "player career undercover line" "AS UNDERCOVER" "$OUT/10b-lobby-all.xml"
+check "player career caught line" "CAUGHT" "$OUT/10b-lobby-all.xml"
 
 tap_scroll "HISTORY (2)" 6 || true
 sleep 2
@@ -490,11 +515,21 @@ sleep 1
 tap_scroll "HOW TO PLAY" 4 || true
 sleep 1
 dump_ui 11-howto
-check "how to play dialog" "HOW TO PLAY" "$OUT/11-howto.xml"
-check "how to play text" "4 to 12 players" "$OUT/11-howto.xml"
-check "how to play scoring" "Undercovers win: +3" "$OUT/11-howto.xml"
-check "how to play packs" "Sports, School, Arabic" "$OUT/11-howto.xml"
-check "how to play tutorial" "5 step walkthrough" "$OUT/11-howto.xml"
+: > "$OUT/11-howto-all.xml"
+cat "$OUT/11-howto.xml" >> "$OUT/11-howto-all.xml" 2>/dev/null || true
+for _i in 1 2 3 4; do
+  adb shell input swipe $((W / 2)) $((H * 70 / 100)) $((W / 2)) $((H * 45 / 100)) 300 || true
+  sleep 1
+  dump_ui "11-howto-s$_i"
+  cat "$OUT/11-howto-s$_i.xml" >> "$OUT/11-howto-all.xml" 2>/dev/null || true
+done
+check "how to play dialog" "HOW TO PLAY" "$OUT/11-howto-all.xml"
+check "how to play text" "4 to 12 players" "$OUT/11-howto-all.xml"
+check "how to play scoring" "Undercovers win: +3" "$OUT/11-howto-all.xml"
+check "how to play packs" "Sports, School, Arabic" "$OUT/11-howto-all.xml"
+check "how to play tutorial" "5 step walkthrough" "$OUT/11-howto-all.xml"
+check "how to play reroll" "RE-ROLL PAIR" "$OUT/11-howto-all.xml"
+check "how to play share image" "SHARE RESULT CARD" "$OUT/11-howto-all.xml"
 tap_text "GOT IT" exact || true
 sleep 1
 

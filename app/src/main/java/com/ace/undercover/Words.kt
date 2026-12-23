@@ -202,7 +202,107 @@ object WordPacks {
         "عيد" to "أجازة"
     )
 
-    val mixed: List<Pair<String, String>> = food + animals + places + objects + screen + sports + school + arabic
+    val movies: List<Pair<String, String>> = listOf(
+        "Avengers" to "Justice League",
+        "Batman" to "Iron Man",
+        "Harry Potter" to "Percy Jackson",
+        "Star Wars" to "Star Trek",
+        "Spider-Man" to "Ant-Man",
+        "Frozen" to "Tangled",
+        "Shrek" to "Toy Story",
+        "Jurassic Park" to "King Kong",
+        "The Lion King" to "Madagascar",
+        "Inception" to "Interstellar",
+        "Joker" to "Venom",
+        "Fast & Furious" to "Need for Speed",
+        "Pirates" to "Treasure Island",
+        "Mission Impossible" to "James Bond",
+        "Home Alone" to "Baby's Day Out",
+        "The Matrix" to "Terminator",
+        "Coco" to "Soul",
+        "Aladdin" to "Sinbad",
+        "Kung Fu Panda" to "Zootopia",
+        "The Godfather" to "Scarface",
+        "Men in Black" to "Ghostbusters",
+        "Squid Game" to "Hunger Games"
+    )
+
+    val anime: List<Pair<String, String>> = listOf(
+        "Naruto" to "Boruto",
+        "One Piece" to "Fairy Tail",
+        "Attack on Titan" to "Demon Slayer",
+        "Solo Leveling" to "Tower of God",
+        "Dragon Ball" to "One Punch Man",
+        "Death Note" to "Code Geass",
+        "Jujutsu Kaisen" to "Chainsaw Man",
+        "My Hero Academia" to "Hunter x Hunter",
+        "Bleach" to "Black Clover",
+        "Fullmetal" to "Sword Art Online",
+        "Tokyo Ghoul" to "Parasyte",
+        "JoJo" to "Baki",
+        "Spy x Family" to "Assassination Classroom",
+        "Haikyuu" to "Slam Dunk",
+        "Pokémon" to "Digimon",
+        "Vinland Saga" to "Berserk",
+        "Evangelion" to "Gundam",
+        "Sailor Moon" to "Cardcaptor Sakura",
+        "Doraemon" to "Shin-chan",
+        "Detective Conan" to "Lupin",
+        "Blue Lock" to "Kuroko",
+        "Dr. Stone" to "Promised Neverland"
+    )
+
+    val ramadan: List<Pair<String, String>> = listOf(
+        "Suhoor" to "Breakfast",
+        "Iftar" to "Dinner",
+        "Kunafa" to "Baklava",
+        "Qatayef" to "Pancake",
+        "Dates" to "Raisins",
+        "Fanoos" to "Street lamp",
+        "Taraweeh" to "Night prayer",
+        "Zakat" to "Charity",
+        "Eid" to "Holiday",
+        "Miswak" to "Toothbrush",
+        "Prayer mat" to "Carpet",
+        "Mosque" to "Madrasa",
+        "Imsak" to "Alarm",
+        "Tasbih" to "Rosary",
+        "Quran" to "Book",
+        "Crescent" to "Star",
+        "New moon" to "Full moon",
+        "Sambousek" to "Samosa",
+        "Khoshaf" to "Juice",
+        "Abaya" to "Galabeya",
+        "Ma'amoul" to "Cookie",
+        "Dua" to "Wish"
+    )
+
+    val egypt: List<Pair<String, String>> = listOf(
+        "Nile" to "Amazon",
+        "Pyramids" to "Luxor Temple",
+        "Koshary" to "Paella",
+        "Ful" to "Hummus",
+        "Ta'meya" to "Kibbeh",
+        "Cairo" to "Alexandria",
+        "Giza" to "Saqqara",
+        "Sphinx" to "Luxor",
+        "Tahrir" to "Ramses",
+        "Metro" to "Tram",
+        "Microbus" to "Bus",
+        "Tuk-tuk" to "Rickshaw",
+        "Ahly" to "Zamalek",
+        "Mango" to "Guava",
+        "Sugarcane juice" to "Lemonade",
+        "Khan el-Khalili" to "Grand Bazaar",
+        "Aswan" to "Abu Simbel",
+        "Felucca" to "Sailboat",
+        "Red Sea" to "Dead Sea",
+        "Siwa" to "Desert oasis",
+        "Eish baladi" to "Fino bread",
+        "Moulid" to "Carnival"
+    )
+
+    val mixed: List<Pair<String, String>> = food + animals + places + objects + screen + sports + school + arabic + movies + anime + ramadan + egypt
 
     val totalPairs: Int = mixed.size
 }
@@ -216,6 +316,10 @@ enum class Pack(val label: String) {
     SPORTS("Sports"),
     SCHOOL("School"),
     ARABIC("Arabic"),
+    MOVIES("Movies"),
+    ANIME("Anime"),
+    RAMADAN("Ramadan"),
+    EGYPT("Egypt"),
     MIXED("Mixed"),
     MYWORDS("My Words");
 
@@ -228,6 +332,10 @@ enum class Pack(val label: String) {
         SPORTS -> WordPacks.sports
         SCHOOL -> WordPacks.school
         ARABIC -> WordPacks.arabic
+        MOVIES -> WordPacks.movies
+        ANIME -> WordPacks.anime
+        RAMADAN -> WordPacks.ramadan
+        EGYPT -> WordPacks.egypt
         MIXED -> WordPacks.mixed
         MYWORDS -> emptyList()
     }

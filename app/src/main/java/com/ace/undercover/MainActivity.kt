@@ -11,6 +11,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.remember
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 
@@ -28,9 +29,17 @@ class MainActivity : ComponentActivity() {
 @Composable
 fun AppRoot() {
     val ctx = LocalContext.current
+    val view = LocalView.current
     val game = remember { UndercoverGame(ctx.applicationContext) }
+    DisposableEffect(game.phase) {
+        view.keepScreenOn = game.phase == Phase.REVEAL || game.phase == Phase.ORDER || game.phase == Phase.VOTE
+        onDispose { }
+    }
     DisposableEffect(Unit) {
-        onDispose { game.release() }
+        onDispose {
+            view.keepScreenOn = false
+            game.release()
+        }
     }
     BackHandler(enabled = game.phase != Phase.SETUP) {
         game.requestQuit()
